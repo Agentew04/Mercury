@@ -12,6 +12,9 @@ using Microsoft.CodeAnalysis.CSharp.Syntax;
 namespace Mercury.Editor.Services.Nodes;
 
 public partial class InterpretedNodeCompiler : INodeCompiler {
+    
+    public NodeCompileType CompileType => NodeCompileType.Interpreted;
+    
     public ICompiledDesign CompileDesign(Design design) {
         Dictionary<DesignBlock, StatementSyntax[]> trees = design.Blocks.Select(block => (block,GetBlockTree(block)))
             .ToDictionary(x => x.block, x => x.Item2);

@@ -16,7 +16,7 @@ public interface INodeCompiler {
     /// </summary>
     /// <param name="design">The design to compile</param>
     /// <returns>The executable format for the given design</returns>
-    public ICompiledDesign CompileDesign(Design design);
+    public ICompiledDesign? CompileDesign(Design design);
 
     /// <summary>
     /// Checks if there is any semantic errors in the design.
@@ -24,4 +24,6 @@ public interface INodeCompiler {
     /// <param name="design">The design to validate</param>
     /// <returns>A list with the errors found. If no errors are found, an empty list is found</returns>
     public List<Diagnostic> Validate(Design design);
+
+    public NodeCompileType CompileType { get; }
 }

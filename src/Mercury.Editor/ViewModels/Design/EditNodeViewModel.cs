@@ -19,7 +19,6 @@ public partial class EditNodeViewModel : BaseViewModel<EditNodeViewModel, EditNo
     [ObservableProperty] private int nodeTypeSelectedIndex;
     [ObservableProperty] private ObservableCollection<string> nodeTypeNames = [];
     
-    
     [ObservableProperty] private ObservableCollection<Port> inputs = [];
     [ObservableProperty] private ObservableCollection<Port> outputs = [];
     
@@ -51,7 +50,7 @@ public partial class EditNodeViewModel : BaseViewModel<EditNodeViewModel, EditNo
                 NodeTypeNames.Add(name);
             });
         NodeTypeSelectedIndex = -1;
-        NodeTypeSelectedIndex = NodeTypeNames.IndexOf(invLocalizedNodeTypes[NodeType.Combinational]);
+        NodeTypeSelectedIndex = NodeTypeNames.IndexOf(invLocalizedNodeTypes[node.NodeType]);
         
         // import in out
         Inputs.Clear();
@@ -78,6 +77,7 @@ public partial class EditNodeViewModel : BaseViewModel<EditNodeViewModel, EditNo
         }
         
         // code
+        Logger.LogInformation("Code: {code}", node.Code);
         CodeDocument.Text = node.Code;
     }
     
@@ -100,7 +100,7 @@ public partial class EditNodeViewModel : BaseViewModel<EditNodeViewModel, EditNo
             }
             Port port = Inputs.First(x => x.Code == code);
             input.Title = port.Name;
-            input.BitWidth = port.Bitwidth;
+            input.BitWidth = port.Bitwidth ?? 1;
         }
         toDelete.ForEach(x => node.Input.Remove(x));
         toDelete.Clear();
@@ -111,7 +111,7 @@ public partial class EditNodeViewModel : BaseViewModel<EditNodeViewModel, EditNo
             }
             Port port = Outputs.First(x => x.Code == code);
             output.Title = port.Name;
-            output.BitWidth = port.Bitwidth;
+            output.BitWidth = port.Bitwidth ?? 1;
         }
         toDelete.ForEach(x => node.Output.Remove(x));
         
@@ -124,7 +124,7 @@ public partial class EditNodeViewModel : BaseViewModel<EditNodeViewModel, EditNo
             node.Input.Add(new ConnectorViewModel() {
                 Title = input.Name,
                 Type = ConnectorType.Input,
-                BitWidth = input.Bitwidth,
+                BitWidth = input.Bitwidth ?? 1,
                 IsConnected = false
             });
         }
@@ -136,13 +136,14 @@ public partial class EditNodeViewModel : BaseViewModel<EditNodeViewModel, EditNo
             node.Output.Add(new ConnectorViewModel() {
                 Title = output.Name,
                 Type = ConnectorType.Output,
-                BitWidth = output.Bitwidth,
+                BitWidth = output.Bitwidth ?? 1,
                 IsConnected = false
             });
         }
         
         // code
         node.Code = CodeDocument.Text;
+        Logger.LogInformation("Saving: {l} {code}", CodeDocument.TextLength, CodeDocument.Text);
 
         Applied = true;
         GetView()?.Close();
@@ -193,7 +194,15 @@ public partial class EditNodeViewModel : BaseViewModel<EditNodeViewModel, EditNo
 
 public partial class Port : ObservableObject {
     [ObservableProperty] private string name = string.Empty;
-    [ObservableProperty] private int bitwidth;
+    [ObservableProperty] private int? bitwidth;
+
+    partial void OnBitwidthChanged(int? value) {
+        if (!value.HasValue || value <= 0) {
+            bitwidth = 1;
+            OnPropertyChanged(nameof(Bitwidth));
+        }
+    }
+
     public int Code { get; set; }
 }
 

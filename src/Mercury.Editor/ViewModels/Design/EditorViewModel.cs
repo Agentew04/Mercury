@@ -7,6 +7,7 @@ using Avalonia.Controls;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Mercury.Editor.Extensions;
+using Mercury.Editor.Models.Nodes.DesignTime;
 using Mercury.Editor.Utils;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Microsoft.Extensions.Logging;
@@ -48,6 +49,7 @@ public partial class EditorViewModel : ObservableObject {
                 }
             ],
             Location = new Point(200, 200),
+            Code = "output.Output_1 = input.Input_1;"
         };
         welcome.Output.ForEachExt(x => connectorToNode[x] = welcome);
         welcome.Input.ForEachExt(x => connectorToNode[x] = welcome);
@@ -67,7 +69,9 @@ public partial class EditorViewModel : ObservableObject {
                     BitWidth = 1
                 }
             ],
-            Location = new Point(400, 400)
+            Location = new Point(400, 400),
+            // Code = "output.Output = (sbyte)(input.Input == 0 ? 1 : 0);"
+            Code = "output.Output = input.Input == 0 ? 1 : 0;"
         };
         nodify.Output.ForEachExt(x => connectorToNode[x] = nodify);
         nodify.Input.ForEachExt(x => connectorToNode[x] = nodify);
@@ -148,5 +152,20 @@ public partial class EditorViewModel : ObservableObject {
 
             node.Dirty = false;
         }
+    }
+
+     /// <summary>
+    /// Creates a <b>mutable</b> snapshot of the current design.
+    /// </summary>
+    /// <remarks>
+    /// The snapshot is not immutable because the members hold references to each other and
+    /// cloning them would deny some possible visual effects later.
+    /// </remarks>
+    /// <returns></returns>
+    public DesignSnapshot Snapshot() {
+        List<NodeViewModel> nodes = [.. Nodes];
+        List<ConnectionViewModel> connections = [.. Connections];
+        DesignSnapshot snapshot = DesignSnapshot.Create(nodes, connections);
+        return snapshot;
     }
 }

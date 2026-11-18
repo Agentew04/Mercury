@@ -1,6 +1,7 @@
 ﻿using System.Net.Http;
 using System.Net.Http.Headers;
 using Mercury.Editor.Services;
+using Mercury.Editor.Services.Nodes;
 using Mercury.Editor.ViewModels;
 using Mercury.Editor.ViewModels.Code;
 using Mercury.Editor.ViewModels.Design;
@@ -64,6 +65,8 @@ public static class ServiceCollectionExtensions {
             .AddSingleton<ExecuteService>()
             .AddSingleton<UpdaterService>()
             .AddSingleton<ThemeService>()
+            .AddKeyedTransient<INodeCompiler,DotnetNodeCompiler>(NodeCompileType.DotnetManaged)
+            .AddKeyedTransient<INodeCompiler,InterpretedNodeCompiler>(NodeCompileType.Interpreted)
             .ConfigureHttp();
     }
 

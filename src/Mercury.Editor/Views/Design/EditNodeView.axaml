@@ -14,6 +14,15 @@
         Title="Edit Node">
     <Window.Styles>
         <StyleInclude Source="/Assets/Styles/FileEditorStyles.axaml"></StyleInclude>
+        <Style Selector="NumericUpDown.bit">
+            <Setter Property="ClipValueToMinMax" Value="True"/>
+            <Setter Property="Minimum" Value="1"/>
+            <Setter Property="Maximum" Value="64"/>
+            <Setter Property="ShowButtonSpinner" Value="True"/>
+            <Setter Property="ButtonSpinnerLocation" Value="Right"/>
+            <Setter Property="Increment" Value="1"/>
+            <Setter Property="ParsingNumberStyle" Value="Integer"/>
+        </Style>
     </Window.Styles>
     <Grid RowDefinitions="Auto,Auto,*,Auto">
         <!-- header -->
@@ -46,7 +55,7 @@
                                         Binding="{Binding Name}"/>
                     <DataGridTemplateColumn Header="{loc:EditNodeResources NodeIoWidth}" Width="Auto">
                         <DataTemplate x:DataType="vm:Port">
-                            <NumericUpDown Value="{Binding Bitwidth}"/>
+                            <NumericUpDown Value="{Binding Bitwidth}" Classes="bit"/>
                         </DataTemplate>
                     </DataGridTemplateColumn>
                 </DataGrid.Columns>
@@ -73,7 +82,7 @@
                                     Binding="{Binding Name}"/>
                 <DataGridTemplateColumn Header="{loc:EditNodeResources NodeIoWidth}" Width="Auto">
                     <DataTemplate x:DataType="vm:Port">
-                        <NumericUpDown Value="{Binding Bitwidth}"/>
+                        <NumericUpDown Value="{Binding Bitwidth}" Classes="bit"/>
                     </DataTemplate>
                 </DataGridTemplateColumn>
                 </DataGrid.Columns>
@@ -95,6 +104,7 @@
         <Grid Grid.Column="0" Grid.Row="2" RowDefinitions="Auto,*" Margin="5">
                 <Label Grid.Row="0" Content="{loc:EditNodeResources NodeCodeLabel}" Target="CodeEditor"/>
                 <avaloniaEdit:TextEditor Grid.Row="1" x:Name="CodeEditor"
+                                         Document="{Binding CodeDocument}"
                                          Classes="textEditor"/>
         </Grid>
         

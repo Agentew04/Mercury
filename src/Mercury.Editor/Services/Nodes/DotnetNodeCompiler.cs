@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using System.Reflection;
@@ -9,21 +10,27 @@ using Mercury.Editor.Models.Nodes.DesignTime;
 using Mercury.Editor.Models.Nodes.ExecuteTime;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
+using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Microsoft.CodeAnalysis.Emit;
 using Microsoft.Extensions.Logging;
 
 namespace Mercury.Editor.Services.Nodes;
 
 public partial class DotnetNodeCompiler : BaseService<DotnetNodeCompiler>, INodeCompiler {
+    public NodeCompileType CompileType => NodeCompileType.DotnetManaged;
+
     public ICompiledDesign CompileDesign(Design design) {
+        Stopwatch sw = new();
+        sw.Start();
         StringBuilder genCode = new();
         List<SyntaxTree> trees = [];
         Dictionary<DesignBlock, string> blockNames = new();
         trees.AddRange(design.Blocks.Select(block => GetBlockTree(block, blockNames, genCode)));
         trees.Add(GetDesignTree(design, blockNames, out _, genCode));
-        //generatedCode = genCode.ToString();
+        // string generatedCode = genCode.ToString();
 
-        string assemblyPath = Path.GetDirectoryName(typeof(object).Assembly.Location) ?? throw new Exception("Assembly path not found");
+        string assemblyPath = Path.GetDirectoryName(typeof(object).Assembly.Location) ??
+                              throw new Exception("Assembly path not found");
         var namedRefs = new[] {
             "System.Private.CoreLib.dll",
             "System.Console.dll",
@@ -34,7 +41,7 @@ public partial class DotnetNodeCompiler : BaseService<DotnetNodeCompiler>, INode
             Assembly.GetExecutingAssembly()
         }.Select(x => MetadataReference.CreateFromFile(x.Location));
         IEnumerable<MetadataReference> references = namedRefs.Concat(asmRefs);
-        
+
         CSharpCompilation compilation = CSharpCompilation.Create(
             assemblyName: $"Design_{Random.Shared.Next():X8}",
             syntaxTrees: trees,
@@ -44,11 +51,13 @@ public partial class DotnetNodeCompiler : BaseService<DotnetNodeCompiler>, INode
 
         using MemoryStream ms = new();
         EmitResult result = compilation.Emit(ms);
-
+        
+        // Logger.LogError("FullSource: {Src}", string.Join("\n", trees.Select(x => x.GetText())));
         if (!result.Success) {
             foreach (Microsoft.CodeAnalysis.Diagnostic diag in result.Diagnostics) {
                 Logger.LogError("{Location}: {Id}: {Message}", diag.Location, diag.Id, diag.GetMessage());
             }
+
             return null!;
         }
 
@@ -57,34 +66,23 @@ public partial class DotnetNodeCompiler : BaseService<DotnetNodeCompiler>, INode
         Assembly asm = ctx.LoadFromStream(ms);
         ms.Seek(0, SeekOrigin.Begin);
         File.WriteAllBytes("./generated.dll", ms.ToArray());
+        Logger.LogInformation("Compiled design successfully. Saved to './generated.dll'");
 
         ctx.Unloading += ctx => Console.WriteLine("Unloading assembly: " + compilation.AssemblyName);
-        return new DotnetCompiledDesign(design, asm, ctx);
+        DotnetCompiledDesign compiledDesign = new(design, asm, ctx);
+        sw.Stop();
+        Logger.LogInformation("Entire node compilation took {Elapsed}ms", sw.ElapsedMilliseconds);
+        return compiledDesign;
     }
-    
+
     private static SyntaxTree GetBlockTree(DesignBlock designBlock, Dictionary<DesignBlock, string> blockNames,
         StringBuilder? generatedCode = null) {
         StringBuilder inputSb = new();
-        inputSb.AppendLine("    public struct Input {");
+        inputSb.AppendLine("    public struct __InputData__ {");
         foreach (IoItem input in designBlock.Inputs) {
             inputSb.Append("        public ");
-            switch (input.Size) {
-                case <= 8:
-                    inputSb.Append(input.Signed ? "sbyte " : "byte ");
-                    break;
-                case <= 16:
-                    inputSb.Append(input.Signed ? "short " : "ushort ");
-                    break;
-                case <= 32:
-                    inputSb.Append(input.Signed ? "int " : "uint ");
-                    break;
-                case <= 64:
-                    inputSb.Append(input.Signed ? "long " : "ulong ");
-                    break;
-                default:
-                    throw new Exception("Input size too large");
-            }
-
+            inputSb.Append(GetPortType(input));
+            inputSb.Append(' ');
             inputSb.Append(input.Name);
             inputSb.AppendLine(";");
         }
@@ -92,27 +90,12 @@ public partial class DotnetNodeCompiler : BaseService<DotnetNodeCompiler>, INode
         inputSb.AppendLine("    }");
 
         StringBuilder outputSb = new();
-        outputSb.AppendLine("    public struct Output {");
-        foreach (IoItem input in designBlock.Outputs) {
+        outputSb.AppendLine("    public struct __OutputData__ {");
+        foreach (IoItem output in designBlock.Outputs) {
             outputSb.Append("        public ");
-            switch (input.Size) {
-                case <= 8:
-                    outputSb.Append(input.Signed ? "sbyte " : "byte ");
-                    break;
-                case <= 16:
-                    outputSb.Append(input.Signed ? "short " : "ushort ");
-                    break;
-                case <= 32:
-                    outputSb.Append(input.Signed ? "int " : "uint ");
-                    break;
-                case <= 64:
-                    outputSb.Append(input.Signed ? "long " : "ulong ");
-                    break;
-                default:
-                    throw new Exception("Input size too large");
-            }
-
-            outputSb.Append(input.Name);
+            outputSb.Append(GetPortType(output));
+            outputSb.Append(' ');
+            outputSb.Append(output.Name);
             outputSb.AppendLine(";");
         }
 
@@ -120,34 +103,40 @@ public partial class DotnetNodeCompiler : BaseService<DotnetNodeCompiler>, INode
 
         string name = $"{designBlock.Name}_{Random.Shared.Next():X8}";
         blockNames[designBlock] = name;
-        
+
         string code =
             $$"""
-              public class {{name}}  {
+              public class {{name}} {
               {{inputSb}}
               {{outputSb}}
-                  public Input input = new();
-                  public Output output = new();
-                  public Input uncommited = new();
-                  private void Log<T>(T o) => Bench.Logger.Log(o);
+                  public __InputData__ input = new();
+                  public __OutputData__ output = new();
+                  public __InputData__ uncommited = new();
+                  private void Log<T>(T o) => logCallback(o);
+                  public global::System.Action<object> logCallback;
                   public void Compute() {
                       {{designBlock.Source}}
                   }
-              {{(!designBlock.IsBarrier ? "" : 
-              """
-                  public void Commit(){
-                      input = uncommited;
-                      uncommited = default;
-                  }
-              """)}}
+              {{(!designBlock.IsBarrier ? "" :
+                  """
+                      public void Commit(){
+                          input = uncommited;
+                          uncommited = default;
+                      }
+                  """)}}
               }
               """;
 
         generatedCode?.AppendLine(code);
+        
+        SyntaxTree tree = CSharpSyntaxTree.ParseText(code);
 
-        return CSharpSyntaxTree.ParseText(code);
+        CastSyntaxRewriter rewriter = new(designBlock.Outputs.Select(x => (x.Name, GetPortType(x))).ToDictionary());
+        SyntaxNode newRoot = rewriter.Visit(tree.GetRoot());
+        tree = CSharpSyntaxTree.Create((CSharpSyntaxNode)newRoot,(CSharpParseOptions)tree.Options);
+        return tree;
     }
-    
+
     private static SyntaxTree GetDesignTree(Design design, Dictionary<DesignBlock, string> blockNames,
         out string designName, StringBuilder? generatedCode = null) {
         StringBuilder sb = new();
@@ -182,6 +171,7 @@ public partial class DotnetNodeCompiler : BaseService<DotnetNodeCompiler>, INode
                 if (computed[incoming]) {
                     continue;
                 }
+
                 computed[incoming] = true;
                 sb.AppendLine(
                     $"        {incoming.End.Name}.{(incoming.End.IsBarrier ? "uncommited" : "input")}.{incoming.End.Inputs[incoming.EndInputIndex].Name} " +
@@ -194,6 +184,7 @@ public partial class DotnetNodeCompiler : BaseService<DotnetNodeCompiler>, INode
                 if (computed[outgoing]) {
                     continue;
                 }
+
                 computed[outgoing] = true;
 
                 sb.AppendLine(
@@ -214,7 +205,7 @@ public partial class DotnetNodeCompiler : BaseService<DotnetNodeCompiler>, INode
         generatedCode?.AppendLine(sb.ToString());
         return CSharpSyntaxTree.ParseText(sb.ToString());
     }
-    
+
     private static List<DesignBlock> GetTopologicalOrder(Design design) {
         Dictionary<DesignBlock, List<DesignBlock>> adjacency = new();
         Dictionary<DesignBlock, int> inDegree = new();
@@ -262,13 +253,13 @@ public partial class DotnetNodeCompiler : BaseService<DotnetNodeCompiler>, INode
 
     public List<Diagnostic> Validate(Design design) {
         List<Diagnostic> diags = [];
-        
+
         // size and signedness compatibility
-        foreach(Connection conn in design.Connections) {
+        foreach (Connection conn in design.Connections) {
             var start = conn.Start.Outputs[conn.StartOutputIndex];
             var end = conn.End.Inputs[conn.EndInputIndex];
             if (start.Signed != end.Signed || start.Size != end.Size) {
-                diags.Add(new Diagnostic(DiagnosticType.ConnectionBetweenTwoSizes, null, [start, end], [ conn ]));
+                diags.Add(new Diagnostic(DiagnosticType.ConnectionBetweenTwoSizes, null, [start, end], [conn]));
             }
         }
 
@@ -279,20 +270,21 @@ public partial class DotnetNodeCompiler : BaseService<DotnetNodeCompiler>, INode
                     .Where(c => c.End == block && c.EndInputIndex == block.Inputs.IndexOf(input))
                     .ToList();
                 if (conns.Count > 1) {
-                    diags.Add(new Diagnostic(DiagnosticType.MultiDrivenInput, null, [input, ..conns.Select(x => x.Start.Outputs[x.StartOutputIndex])], [..conns]));
+                    diags.Add(new Diagnostic(DiagnosticType.MultiDrivenInput, null,
+                        [input, .. conns.Select(x => x.Start.Outputs[x.StartOutputIndex])], [.. conns]));
                 }
             }
         }
-        
+
         // cant have duplicate block names
         if (design.Blocks.Select(b => b.Name).Distinct().Count() != design.Blocks.Count) {
             foreach (DesignBlock block in design.Blocks) {
                 string name = block.Name;
                 IEnumerable<DesignBlock> blocks = design.Blocks.Where(x => x != block && x.Name == name);
-                diags.Add(new Diagnostic(DiagnosticType.DuplicatedBlockName, [block,..blocks], null, null));
+                diags.Add(new Diagnostic(DiagnosticType.DuplicatedBlockName, [block, .. blocks], null, null));
             }
         }
-        
+
         // each block must have unique ios
         foreach (var block in design.Blocks) {
             // inputs
@@ -300,46 +292,128 @@ public partial class DotnetNodeCompiler : BaseService<DotnetNodeCompiler>, INode
                 foreach (IoItem input in block.Inputs) {
                     string name = input.Name;
                     IEnumerable<IoItem> inputs = block.Inputs.Where(x => x != input && x.Name == name);
-                    diags.Add(new Diagnostic(DiagnosticType.DuplicateInputName, null, [input, ..inputs], null));
+                    diags.Add(new Diagnostic(DiagnosticType.DuplicateInputName, null, [input, .. inputs], null));
                 }
             }
+
             // outputs
             if (block.Outputs.Select(i => i.Name).Distinct().Count() != block.Outputs.Count) {
                 foreach (IoItem output in block.Outputs) {
                     string name = output.Name;
                     IEnumerable<IoItem> outputs = block.Outputs.Where(x => x != output && x.Name == name);
-                    diags.Add(new Diagnostic(DiagnosticType.DuplicateOutputName, null, [ output, ..outputs ], null));
+                    diags.Add(new Diagnostic(DiagnosticType.DuplicateOutputName, null, [output, .. outputs], null));
                 }
             }
         }
-        
+
         // each block must have valid names(identifier rules)
         foreach (DesignBlock block in design.Blocks) {
             Regex regex = IdRegex();
             if (!regex.IsMatch(block.Name)) {
-                diags.Add(new Diagnostic(DiagnosticType.InvalidBlockName, [ block ] , null, null));
+                diags.Add(new Diagnostic(DiagnosticType.InvalidBlockName, [block], null, null));
             }
+
             if (block.Inputs.Any(input => !regex.IsMatch(input.Name))) {
                 foreach (IoItem input in block.Inputs) {
                     if (regex.IsMatch(input.Name)) {
                         continue;
                     }
-                    diags.Add(new Diagnostic(DiagnosticType.InvalidInputName, null, [ input ], null));
+
+                    diags.Add(new Diagnostic(DiagnosticType.InvalidInputName, null, [input], null));
                 }
             }
+
             if (block.Outputs.Any(output => !regex.IsMatch(output.Name))) {
                 foreach (IoItem output in block.Outputs) {
                     if (regex.IsMatch(output.Name)) {
                         continue;
                     }
-                    diags.Add(new Diagnostic(DiagnosticType.InvalidOutputName, null, [ output ], null));
+
+                    diags.Add(new Diagnostic(DiagnosticType.InvalidOutputName, null, [output], null));
                 }
             }
         }
 
         return diags;
     }
-    
+
+    private static string GetPortType(IoItem item) {
+        switch (item.Size) {
+            case <= 8:
+                return item.Signed ? "sbyte" : "byte";
+                break;
+            case <= 16:
+                return item.Signed ? "short" : "ushort";
+                break;
+            case <= 32:
+                return item.Signed ? "int" : "uint";
+                break;
+            case <= 64:
+                return item.Signed ? "long" : "ulong";
+                break;
+            default:
+                throw new Exception("Input size too large");
+        }
+    }
+
     [GeneratedRegex("^[_A-Za-z][_A-Za-z0-9]*$")]
     private static partial Regex IdRegex();
+
+    private class CastSyntaxRewriter : CSharpSyntaxRewriter {
+        public readonly Dictionary<string, string> OutputTypes;
+
+        struct Input {
+            public sbyte Input_1;
+        }
+
+        private Input input;
+        
+        public CastSyntaxRewriter(Dictionary<string, string> outputTypes) {
+            OutputTypes = outputTypes;
+
+            input.Input_1 = 5;
+        }
+
+        public override SyntaxNode? VisitMethodDeclaration(MethodDeclarationSyntax node) {
+            string name = node.Identifier.ToString();
+            if (name != "Compute") {
+                return node;
+            }
+            return base.VisitMethodDeclaration(node);
+        }
+
+        public override SyntaxNode? VisitAssignmentExpression(AssignmentExpressionSyntax node) {
+            node = (AssignmentExpressionSyntax)base.VisitAssignmentExpression(node)!;
+
+            // check if is in format output.port
+            if (node.Left is not MemberAccessExpressionSyntax memberAccess) {
+                return node;
+            }
+            
+            // check OUTPUT.port
+            if (memberAccess.Expression is not IdentifierNameSyntax idLeft) {
+                return node;
+            }
+            if (idLeft.Identifier.ToString() != "output") {
+                return node;
+            }
+
+            // get output.PORT
+            if (memberAccess.Name is not IdentifierNameSyntax idRight) {
+                return node;
+            }
+            string outputPort = idRight.Identifier.ToString();
+            if (!OutputTypes.TryGetValue(outputPort, out string? typeName)) {
+                throw new Exception($"OutputType didn't have type of port {outputPort}");
+            }
+            
+            CastExpressionSyntax cast = SyntaxFactory.CastExpression(
+                SyntaxFactory.ParseTypeName(typeName),
+                SyntaxFactory.ParenthesizedExpression(node.Right));
+
+            return node.WithRight(cast);
+
+            return node;
+        }
+    }
 }

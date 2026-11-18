@@ -1,7 +1,9 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.Linq;
 using System.Reflection;
+using System.Text;
 using Mercury.Editor.Models.Nodes.DesignTime;
 
 namespace Mercury.Editor.Models.Nodes.ExecuteTime;
@@ -14,13 +16,16 @@ namespace Mercury.Editor.Models.Nodes.ExecuteTime;
 public class DotnetCompiledDesign : ICompiledDesign {
 
     private record RuntimeBlock(object Instance, FieldInfo InputField, FieldInfo OutputField);
-    private readonly object instance;
-    private readonly MethodInfo tick;
-    private readonly Dictionary<DesignBlock, RuntimeBlock> blocks = [];
-    private readonly BlockLoadContext ctx;
+    private object instance;
+    private MethodInfo tick;
+    private Dictionary<DesignBlock, RuntimeBlock> blocks = [];
+    private BlockLoadContext ctx;
+    
+    public WeakReference Context { get; private set; }
     
     public DotnetCompiledDesign(Design design, Assembly asm, BlockLoadContext ctx) {
         this.ctx = ctx;
+        Context = new WeakReference(ctx);
         TypeInfo type = asm.DefinedTypes.First(x => x.DeclaredMethods.Any(y => y.Name == "Tick"));
         instance = Activator.CreateInstance(type) ?? throw new Exception("No constructor found");
         MethodInfo? tickMethod = type.GetMethod("Tick");
@@ -34,8 +39,15 @@ public class DotnetCompiledDesign : ICompiledDesign {
                                    ?? throw new Exception($"Field input on {blockType.Name} not found");
             FieldInfo outputField = blockType.GetField("output", BindingFlags.Instance | BindingFlags.Public)
                                     ?? throw new Exception($"Field output on {blockType.Name} not found");
-            
-            blocks[block] = new RuntimeBlock(blockField.GetValue(instance)!, inputField, outputField);
+
+            FieldInfo logCallbackField = blockType.GetField("logCallback", BindingFlags.Instance | BindingFlags.Public)
+                                          ?? throw new Exception($"Field logCallback on {blockType.Name} not found");
+            object blockInstance = blockField.GetValue(instance)!;
+            blocks[block] = new RuntimeBlock(blockInstance, inputField, outputField);
+            logCallbackField.SetValue(blockInstance, (Action<object>)(o =>
+            {
+                Log(block, o);
+            }));
         }
     }
     
@@ -55,7 +67,45 @@ public class DotnetCompiledDesign : ICompiledDesign {
 
     public void Dispose() {
         ctx.Unload();
+        ctx = null!;
+        instance = null!;
+        tick = null!;
+        blocks.Clear();
+        Stopwatch sw = new();
+        sw.Start();
+        GC.Collect();
+        GC.WaitForPendingFinalizers();
+        GC.Collect();
+        sw.Stop();
+        Console.WriteLine($"GC forced collection after Assembly unload took {sw.ElapsedMilliseconds}ms");
     }
+
+    private void Log(DesignBlock block, object o) {
+        string typeName = o.GetType().Name;
+        string s;
+        if (typeName is "__InputData__" or "__OutputData__") {
+            RuntimeBlock runtimeBlock = blocks[block];
+            StringBuilder sb = new();
+            sb.AppendLine("{");
+            bool isInput = typeName == "__InputData__"; 
+            var items = isInput ? block.Inputs : block.Outputs;
+            foreach (IoItem port in items) {
+                sb.Append("  \"");
+                sb.Append(port.Name);
+                sb.Append("\": ");
+                sb.Append((isInput ? runtimeBlock.InputField : runtimeBlock.OutputField).GetValue(runtimeBlock.Instance));
+                sb.AppendLine(",");
+            }
+            sb.Append('}');
+            s = sb.ToString();
+        }
+        else {
+            s = o.ToString() ?? "null";
+        }
+        OnLogWrite?.Invoke(block, s);
+    }
+
+    public event Action<DesignBlock, string>? OnLogWrite;
 }
 
 #pragma warning restore IL2026

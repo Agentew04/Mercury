@@ -9,4 +9,6 @@ public interface ICompiledDesign : IDisposable {
 
     public T GetInputValue<T>(DesignBlock block, IoItem item);
     public T GetOutputValue<T>(DesignBlock block, IoItem item);
+    
+    
 }

@@ -8,7 +8,8 @@
              xmlns:nodes="clr-namespace:Nodify.Avalonia.Nodes;assembly=Nodify.Avalonia"
              xmlns:connections="clr-namespace:Nodify.Avalonia.Connections;assembly=Nodify.Avalonia"
              mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="450"
-             x:Class="Mercury.Editor.Views.Design.DesignView">
+             x:Class="Mercury.Editor.Views.Design.DesignView"
+             x:DataType="vm:DesignViewModel">
     <UserControl.Styles>
         <StyleInclude Source="avares://Mercury.Editor/Assets/Styles/NodeStyles.axaml"></StyleInclude>
     </UserControl.Styles>
@@ -46,11 +47,12 @@
         <GridSplitter Grid.Column="1" ResizeDirection="Columns"/>
         <GridSplitter Grid.Column="3" ResizeDirection="Columns"/>
     
+        <!-- middle  -->
         <nodify:NodifyEditor Grid.Column="2"
                              Background="{StaticResource SmallGridLinesDrawingBrush}"
                              VerticalAlignment="Stretch" HorizontalAlignment="Stretch"
                              x:DataType="vm:EditorViewModel"
-                             DataContext="{Binding RelativeSource={RelativeSource AncestorType=UserControl}, Path=((vm:DesignViewModel)DataContext).EditorViewModel}"
+                             DataContext="{Binding $parent[UserControl].((vm:DesignViewModel)DataContext).EditorViewModel}"
                              ItemsSource="{Binding Nodes}"
                              Connections="{Binding Connections}"
                              PendingConnection="{Binding PendingConnection}"
@@ -130,5 +132,16 @@
         </nodify:NodifyEditor>
         <Grid Grid.Column="2" Background="{StaticResource LargeGridLinesDrawingBrush}"
               ZIndex="-2"/>
+        
+        <!-- left -->
+        <Grid Grid.Column="0" RowDefinitions="*,Auto">
+            <StackPanel Grid.Row="1" Orientation="Horizontal"
+                        HorizontalAlignment="Center">
+                <Button Content="Verify"
+                        Command="{Binding ValidateCommand}"/>
+                <Button Content="Compile"
+                        Command="{Binding CompileCommand}"/>
+            </StackPanel>
+        </Grid>
     </Grid>
 </UserControl>
