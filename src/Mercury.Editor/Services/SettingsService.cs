@@ -53,6 +53,8 @@ public sealed class SettingsService : BaseService<SettingsService>, IDisposable 
     /// </summary>
     public TemplateSettings TemplateSettings { get; set; } = null!;
 
+    public SettingsLoadError LoadError = new();
+
     public SettingsService() {
         Preferences = null!;
         AppDirectory = Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData).ToDirectoryPath()
@@ -85,21 +87,23 @@ public sealed class SettingsService : BaseService<SettingsService>, IDisposable 
     }
 
     public async Task LoadSettings() {
+        LoadError.Reset();
+        
         // parallel async loading
-        Task<UserPreferences> prefTask = Deserialize(PreferencesPath.ToString(), SettingsSerializerContext.Default.UserPreferences,
+        Task<(UserPreferences, bool)> prefTask = Deserialize(PreferencesPath.ToString(), SettingsSerializerContext.Default.UserPreferences,
             GetDefaultPreferences);
-        Task<StandardLibrarySettings> stdlibTask = Deserialize(StdLibSettingsPath.ToString(),
+        Task<(StandardLibrarySettings, bool)> stdlibTask = Deserialize(StdLibSettingsPath.ToString(),
             SettingsSerializerContext.Default.StandardLibrarySettings, () => new StandardLibrarySettings());
-        Task<GuideSettings> guideTask = Deserialize(GuideSettingsPath.ToString(), SettingsSerializerContext.Default.GuideSettings,
+        Task<(GuideSettings, bool)> guideTask = Deserialize(GuideSettingsPath.ToString(), SettingsSerializerContext.Default.GuideSettings,
             () => new GuideSettings());
-        Task<TemplateSettings> templateTask = Deserialize(TemplateSettingsPath.ToString(),
+        Task<(TemplateSettings, bool)> templateTask = Deserialize(TemplateSettingsPath.ToString(),
             SettingsSerializerContext.Default.TemplateSettings, () => new TemplateSettings());
 
         await Task.WhenAll(prefTask, stdlibTask, guideTask, templateTask);
-        Preferences = prefTask.Result;
-        StdLibSettings = stdlibTask.Result;
-        GuideSettings = guideTask.Result;
-        TemplateSettings = templateTask.Result;
+        (Preferences, LoadError.Preferences) = prefTask.Result;
+        (StdLibSettings, LoadError.StdLib)  = stdlibTask.Result;
+        (GuideSettings, LoadError.Guide) = guideTask.Result;
+        (TemplateSettings, LoadError.Templates)  = templateTask.Result;
 
         if(UpdatePreferences(Preferences)) {
             await SaveSettings();
@@ -107,15 +111,15 @@ public sealed class SettingsService : BaseService<SettingsService>, IDisposable 
 
         return;
 
-        async Task<T> Deserialize<T>(string path, JsonTypeInfo<T> info, Func<T> factory) {
-            if (!File.Exists(path)) return factory();
+        async Task<(T,bool)> Deserialize<T>(string path, JsonTypeInfo<T> info, Func<T> factory) {
+            if (!File.Exists(path)) return (factory(),true);
             await using Stream stream = File.OpenRead(path);
             try {
-                return await JsonSerializer.DeserializeAsync(stream, info)
-                       ?? factory();
+                T? obj = await JsonSerializer.DeserializeAsync(stream, info);
+                return obj is null ? (factory(), true) : (obj, false);
             }
             catch (JsonException) {
-                return factory();
+                return (factory(), true);
             }
         }
     }
@@ -146,6 +150,24 @@ public sealed class SettingsService : BaseService<SettingsService>, IDisposable 
         // ATENCAO: nao dah pra usar async aqui por algum motivo obscuro.
         // faz escrita blocking
         File.WriteAllText(PreferencesPath.ToString(), JsonSerializer.Serialize(Preferences, SettingsSerializerContext.Default.UserPreferences));
+    }
+
+    public class SettingsLoadError {
+        public bool Preferences { get; set; }
+        public bool StdLib { get; set; }
+        public bool Guide { get; set; }
+        public bool Templates { get; set; }
+
+        public void Reset() {
+            Preferences = false;
+            StdLib = false;
+            Guide = false;
+            Templates = false;
+        }
+
+        public bool Any() {
+            return Preferences || StdLib || Guide || Templates;
+        }
     }
 }
 

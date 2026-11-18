@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.Globalization;
 using System.IO;
 using System.IO.Compression;
@@ -58,28 +59,29 @@ public sealed partial class SplashScreenViewModel : BaseViewModel<SplashScreenVi
     }
     
     public async Task InitializeAsync() {
+        Stopwatch sw = new();
         Version = Assembly.GetExecutingAssembly().GetName().Version ?? new Version(0,0);
         LocalizationManager.CultureChanged += Localize;
-        GuessCulture(); 
+        // sw.Start();
+        GuessCulture();
+        // sw.Stop();
+        // Logger.LogDebug("guessculture: {e}", sw.ElapsedMilliseconds);
         
 
         Directory.CreateDirectory(settings.AppDirectory.ToString());
         
+        // sw.Restart();
         await settings.LoadSettings();
-        if(!settings.PreferencesPath.Exists() || string.IsNullOrEmpty(await File.ReadAllTextAsync(settings.PreferencesPath.ToString()))) {
-            // write default configuration
-            StatusText = SplashScreenResources.StdSettingsDefineValue;
-            settings.Preferences = settings.GetDefaultPreferences();
+        // sw.Stop();
+        // Logger.LogDebug("loadsettings: {e}", sw.ElapsedMilliseconds);
+        
+        // sw.Restart();
+        if(settings.LoadError.Any()) {
+            // save defaulted configs
             await settings.SaveSettings();
         }
-
-        if (!settings.StdLibSettingsPath.Exists() || !settings.GuideSettingsPath.Exists()
-            || string.IsNullOrEmpty(await File.ReadAllTextAsync(settings.StdLibSettingsPath.ToString()))
-            || string.IsNullOrEmpty(await File.ReadAllTextAsync(settings.GuideSettingsPath.ToString()))) {
-            settings.StdLibSettings = new StandardLibrarySettings();
-            settings.GuideSettings = new GuideSettings();
-            await settings.SaveSettings();
-        }
+        // sw.Stop();
+        // Logger.LogDebug("create defaults: {e}", sw.ElapsedMilliseconds);
         
         // read stored configuration
         LocalizationManager.CurrentCulture = settings.Preferences.Language;
@@ -90,14 +92,25 @@ public sealed partial class SplashScreenViewModel : BaseViewModel<SplashScreenVi
         bool doOnlineCheck = DateTime.Now - settings.Preferences.LastOnlineCheck > settings.Preferences.OnlineCheckFrequency;
         if (doOnlineCheck) {
             settings.Preferences.LastOnlineCheck = DateTime.Now;
-        }
-        await settings.SaveSettings();
-
-        UpdateInstaller(); // removes old installer on post update
-        if (doOnlineCheck) {
-            await UpdateSoftware();
+            // sw.Restart();
+            await settings.SaveSettings();
+            // sw.Stop();
+            // Logger.LogDebug("save last online check: {e}", sw.ElapsedMilliseconds);
         }
         
+
+        // sw.Restart();
+        UpdateInstaller(); // removes old installer on post update
+        // sw.Stop();
+        // Logger.LogDebug("update installer: {e}", sw.ElapsedMilliseconds);
+        if (doOnlineCheck) {
+            // sw.Restart();
+            await UpdateSoftware();
+            // sw.Stop();
+            // Logger.LogDebug("update software: {e}", sw.ElapsedMilliseconds);
+        }
+        
+        // sw.Restart();
         List<Task> tasks = [
             DownloadCompiler(),
             DownloadGuides(doOnlineCheck),
@@ -107,12 +120,20 @@ public sealed partial class SplashScreenViewModel : BaseViewModel<SplashScreenVi
         
 
         await Task.WhenAll(tasks);
+        // sw.Stop();
+        // Logger.LogDebug("tasks: {e}", sw.ElapsedMilliseconds);
         
+        // sw.Restart();
         await settings.SaveSettings();
+        // sw.Stop();
+        // Logger.LogDebug("save settings: {e}", sw.ElapsedMilliseconds);
         
         StatusText = SplashScreenResources.DoneValue;
         
+        // sw.Restart();
         SetUserTheme();
+        // sw.Stop();
+        // Logger.LogDebug("set user theme: {e}", sw.ElapsedMilliseconds);
     }
 
     private void SetUserTheme() {
