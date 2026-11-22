@@ -2,9 +2,11 @@
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Diagnostics;
+using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using System.IO;
 using System.Linq;
+using System.Runtime.InteropServices.Swift;
 using System.Text.RegularExpressions;
 using System.Threading.Tasks;
 using Avalonia.Controls;
@@ -122,12 +124,15 @@ public sealed partial class GuideService : BaseService<GuideService>, IDisposabl
         }
         
         await ReadMetadataAsync();
+        
         // forca atualizacao dos titulos dos guias
         LocalizeGuides(LocalizationManager.CurrentCulture);
         sw.Stop();
+        
         Logger.LogInformation("Guides initialized in {Elapsed}ms", sw.ElapsedMilliseconds);
     }
 
+    [SuppressMessage("ReSharper", "InconsistentlySynchronizedField")]
     private void LocalizeGuides(CultureInfo cultureInfo) {
         foreach ((string name, GuideChapter chapter) in chapterDictionary) {
             GuideMetadata metadata = localizedMetadata[(name, cultureInfo)];
@@ -136,34 +141,48 @@ public sealed partial class GuideService : BaseService<GuideService>, IDisposabl
     }
 
     private async Task ReadMetadataAsync() {
-        foreach (((string name, CultureInfo culture) key, PathObject path) in pathDictionary) {
+        MarkdownPipeline pipeline = new MarkdownPipelineBuilder().UseAdvancedExtensions()
+            .UseYamlFrontMatter()
+            .Build();
+        IDeserializer deserializer = new StaticDeserializerBuilder(new YamlStaticContext())
+            .WithNamingConvention(CamelCaseNamingConvention.Instance)
+            .Build();
+        
+        // using parallel foreach gave us ~50% increase in speed (200ms total guide to 120ms total)
+        // metadata read now ~86ms 
+        await Parallel.ForEachAsync(pathDictionary, async (kvp, ct) => {
+            string name = kvp.Key.name;
+            CultureInfo culture = kvp.Key.culture;
+            PathObject path = kvp.Value;
+            
             FileStream fs;
             try {
                 fs = File.OpenRead(path.ToString());
             }
             catch (Exception ex) {
-                Logger.LogError(ex, "Nao consegui ler manifesto '{Name}.{Culture}': {Path}. Erro: {Err}", key.name, key.culture.ToString(), path.ToString(), ex.Message);
-                continue;
+                Logger.LogError(ex, "Nao consegui ler manifesto '{Name}.{Culture}': {Path}. Erro: {Err}", name, culture.ToString(), path.ToString(), ex.Message);
+                return;
             }
-
+            
             using StreamReader sr = new(fs);
-            MarkdownPipeline pipeline = new MarkdownPipelineBuilder().UseAdvancedExtensions()
-                .UseYamlFrontMatter()
-                .Build();
+            
             MarkdownDocument markdownDocument = Markdown.Parse(await sr.ReadToEndAsync(), pipeline);
+            
             YamlFrontMatterBlock? yamlBlock = markdownDocument.Descendants<YamlFrontMatterBlock>().FirstOrDefault();
             if (yamlBlock is null) {
-                Logger.LogError("Nao achei Yaml Front Matter no markdown: {Name}/{Lang}", key.name, key.culture);
-                continue;
+                Logger.LogError("Nao achei Yaml Front Matter no markdown: {Name}/{Lang}", name, culture);
+                return;
             }
             string yaml = yamlBlock.Lines.ToString();
-            IDeserializer deserializer = new StaticDeserializerBuilder(new YamlStaticContext())
-                .WithNamingConvention(CamelCaseNamingConvention.Instance)
-                .Build();
-            GuideMetadata metadata = deserializer.Deserialize<GuideMetadata>(yaml);
-            localizedMetadata.Add(key, metadata);
+            
+            GuideMetadata metadata = deserializer.Deserialize<GuideMetadata>(yaml); // 1o deserialize eh lento, resto rapido. jit?
+
+            lock (localizedMetadata) {
+                localizedMetadata.Add(kvp.Key, metadata);
+            }
+            
             fs.Close();
-        }
+        });
     }
 
     /// <summary>
