@@ -60,9 +60,10 @@ public partial class RegisterViewModel : BaseViewModel<RegisterViewModel, Regist
         vm.LoadRegisters(vm.SelectedProcessorIndex);
         vm.machine.OnRegisterChanged += vm.OnRegisterChange;
         vm.ProcessorFlags.Clear();
-        if (vm.machine.CpuModule is Monocycle mono) {
+        MipsFpu? fpu = vm.machine.GetModule<MipsFpu>();
+        if (fpu is not null) {
             vm.OnFlagUpdate();
-            mono.OnFlagUpdate += vm.OnFlagUpdate;
+            fpu.OnFlagUpdate += vm.OnFlagUpdate;
         }
         // vm.Logger.LogInformation("Initialized register view with {registers} and {processors}", 
         //     vm.Registers.Count, 
@@ -120,8 +121,8 @@ public partial class RegisterViewModel : BaseViewModel<RegisterViewModel, Regist
     }
 
     private void OnFlagUpdate() {
-        Monocycle? mono = (Monocycle?)machine?.CpuModule;
-        if (mono is null) {
+        MipsFpu? fpu = machine?.GetModule<MipsFpu>();
+        if (fpu is null) {
             return;
         }
         ProcessorFlags.Clear();
@@ -131,7 +132,7 @@ public partial class RegisterViewModel : BaseViewModel<RegisterViewModel, Regist
             return;
         } 
         HasFlags = true;
-        ProcessorFlags.AddRange(mono.Flags);
+        ProcessorFlags.AddRange(fpu.Flags);
         OnPropertyChanged(nameof(HasFlags));
     }
     

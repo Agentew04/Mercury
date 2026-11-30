@@ -87,7 +87,8 @@ public sealed class ExecuteService : BaseService<ExecuteService>, IDisposable {
             .WithMemory(memory)
             .WithMips()
             .WithCpu(cpu)
-            .WithMarsOs();
+            .WithMarsOs()
+            .WithFpu();
 
         // gpu
         GpuModuleDescription? gpuDescription = (GpuModuleDescription?)project.InstalledModules.FirstOrDefault(x => x is GpuModuleDescription);
