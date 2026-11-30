@@ -1,13 +1,54 @@
-﻿using System.Numerics;
+﻿using System.Buffers.Binary;
+using System.Numerics;
 using System.Runtime.CompilerServices;
 using Mercury.Engine.Common;
 using Mercury.Engine.Mips.Instructions;
+using Mercury.Engine.Memory;
+using Mercury.Engine.Common.Events;
 using Mercury.Engine.Mips.Runtime.Events;
 
-namespace Mercury.Engine.Mips.Runtime.Simple;
+namespace Mercury.Engine.Mips.Runtime.Fpu;
 
-public partial class Monocycle {
-    private async ValueTask<bool> ExecuteTypeF(IInstruction instruction) {
+/// <summary>
+/// Floating point unit (coprocessor 1) of the MIPS architecture. Executes the
+/// instructions that the CPU module does not recognize and forwards through
+/// <see cref="UnrecognizedInstructionEvent"/>.
+/// </summary>
+public sealed class MipsFpuModule : IModule {
+
+    private EventBus eventBus = null!;
+    private readonly List<IDisposable> subscriptions = [];
+    private readonly Memory<byte> memoryBuffer = new byte[4];
+
+    private UnrecognizedInstructionEvent current;
+    private RegisterCollection Registers => current.Registers;
+    private bool[] Flags => current.Flags;
+
+    public void SubscribeToEvents(EventBus bus) {
+        eventBus = bus;
+        subscriptions.Add(bus.Subscribe<UnrecognizedInstructionEvent>(OnUnrecognizedInstruction));
+    }
+
+    public void UnsubscribeFromEvents() {
+        foreach (IDisposable disposable in subscriptions) {
+            disposable.Dispose();
+        }
+        subscriptions.Clear();
+    }
+
+    public void Dispose() {
+        UnsubscribeFromEvents();
+    }
+
+    private ValueTask OnUnrecognizedInstruction(UnrecognizedInstructionEvent e) {
+        current = e;
+        if (Execute(e.Instruction)) {
+            e.MarkHandled();
+        }
+        return ValueTask.CompletedTask;
+    }
+
+    private bool Execute(IInstruction instruction) {
         switch (instruction) {
             case Abs abs: {
                 switch (abs.Format) {
@@ -41,13 +82,13 @@ public partial class Monocycle {
             }
             case Bc1F bc1F: {
                 if (!Flags[bc1F.Cc]) {
-                    BranchTo(bc1F.Offset);
+                    current.BranchTo(bc1F.Offset);
                 }
                 break;
             }
             case Bc1T bc1T: {
                 if (Flags[bc1T.Cc]) {
-                    BranchTo(bc1T.Offset);
+                    current.BranchTo(bc1T.Offset);
                 }
                 break;
             }
@@ -55,11 +96,11 @@ public partial class Monocycle {
                 switch (c.Format) {
                     case TypeFInstruction.SinglePrecisionFormat:
                         Flags[c.Cc] = Compare(Read<float>(c.Fs), Read<float>(c.Ft), c.Cond);
-                        OnFlagUpdate?.Invoke();
+                        current.FlagsUpdated();
                         break;
                     case TypeFInstruction.DoublePrecisionFormat:
                         Flags[c.Cc] = Compare(Read<double>(c.Fs), Read<double>(c.Ft), c.Cond);
-                        OnFlagUpdate?.Invoke();
+                        current.FlagsUpdated();
                         break;
                     case TypeFInstruction.WordFixedPrecisionFormat:
                     case TypeFInstruction.LongFixedPrecisionFormat:
@@ -206,6 +247,34 @@ public partial class Monocycle {
                 }
                 break;
             }
+            case Lwcz { Coprocessor: 1 } lwc1: {
+                ulong address = (ulong)((uint)Registers.Get<MipsGprRegisters>(lwc1.Base) + lwc1.Offset);
+                eventBus.Publish(new MemoryReadEvent {
+                    Address = address,
+                    Buffer = memoryBuffer,
+                    Size = (ulong)memoryBuffer.Length
+                });
+                int value = current.Endianess == Endianess.LittleEndian
+                    ? BinaryPrimitives.ReadInt32LittleEndian(memoryBuffer.Span)
+                    : BinaryPrimitives.ReadInt32BigEndian(memoryBuffer.Span);
+                Registers.Set<MipsFpuRegisters>(lwc1.Ft, value);
+                break;
+            }
+            case Swcz { Coprocessor: 1 } swc1: {
+                ulong address = (ulong)((uint)Registers.Get<MipsGprRegisters>(swc1.Base) + swc1.Offset);
+                int value = Registers.Get<MipsFpuRegisters>(swc1.Rt);
+                if (current.Endianess == Endianess.LittleEndian) {
+                    BinaryPrimitives.WriteInt32LittleEndian(memoryBuffer.Span, value);
+                } else {
+                    BinaryPrimitives.WriteInt32BigEndian(memoryBuffer.Span, value);
+                }
+                eventBus.Publish(new MemoryWriteEvent {
+                    Address = address,
+                    Buffer = memoryBuffer,
+                    Size = (ulong)memoryBuffer.Length
+                });
+                break;
+            }
             default:
                 return false;
         }
@@ -214,8 +283,8 @@ public partial class Monocycle {
        
         void InvalidOp() {
             eventBus.Publish(new InvalidOperationEvent {
-                Address = (ulong)Registers.Get(MipsGprRegisters.Pc),
-                Word = (uint)BytesToInt32(instructionBuffer.Span)
+                Address = current.Address,
+                Word = current.Word
             });
         }
         
@@ -232,7 +301,7 @@ public partial class Monocycle {
             }
 
             throw new NotSupportedException(
-                "This should not happen. Mercury::Engine::Mips::Runtime::Simple::Monocycle.TypeF::ReadFloating<T> " +
+                "This should not happen. Mercury::Engine::Mips::Runtime::Fpu::MipsFpuModule::ReadFloating<T> " +
                 "called with invalid type parameter");
         }
 
@@ -259,7 +328,7 @@ public partial class Monocycle {
             }
 
             throw new NotSupportedException(
-                "This should not happen. Mercury::Engine::Mips::Runtime::Simple::Monocycle.TypeF::WriteFloating<T> " +
+                "This should not happen. Mercury::Engine::Mips::Runtime::Fpu::MipsFpuModule::WriteFloating<T> " +
                 "called with invalid type parameter");
         }
 
