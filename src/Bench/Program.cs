@@ -21,6 +21,7 @@ using MipsMachine machine = new MachineBuilder()
     .WithMemory(memory)
     .WithMips()
     .WithMipsMonocycle()
+    .WithMipsFpu()
     .WithMarsOs()
     .Build();
 

@@ -30,6 +30,7 @@ public class Demo {
                 .Build())
             .WithMips()
             .WithMipsMonocycle()
+            .WithMipsFpu()
             .WithMarsOs()
             .With<ConsoleStdOutModule>() // print std out to console
             .Build();

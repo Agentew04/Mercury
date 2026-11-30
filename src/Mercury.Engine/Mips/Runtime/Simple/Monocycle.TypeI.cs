@@ -109,6 +109,22 @@ public partial class Monocycle {
                 Registers.Set<MipsGprRegisters>(lbu.Rt, memoryBuffer.Span[0]);
                 break;
             }
+            case Lh lh: {
+                ulong address = (ulong)((uint)Registers.Get<MipsGprRegisters>(lh.Base) + lh.Offset);
+                if (address % 2 != 0) {
+                    eventBus.Publish(new UnalignedMemoryAccessEvent {
+                        InstructionWord = lh.ConvertToInt(),
+                        AccessSize = 2,
+                        InstructionAddress = (ulong)Registers.Get(MipsGprRegisters.Pc),
+                        MemoryAddress = address
+                    });
+                    break;
+                }
+                ReadMemory(address, memoryBuffer[..2]);
+                short value = BytesToInt16(memoryBuffer.Span[..2]);
+                Registers.Set<MipsGprRegisters>(lh.Rt, value);
+                break;
+            }
             case Lhu lhu: {
                 ulong address = (ulong)((uint)Registers.Get<MipsGprRegisters>(lhu.Base) + lhu.Offset);
                 if (address % 2 != 0) {
@@ -148,6 +164,26 @@ public partial class Monocycle {
                 WriteMemory(address, memoryBuffer[..1]);
                 break;
             }
+            case Sh sh: {
+                ulong address = (ulong)((uint)Registers.Get<MipsGprRegisters>(sh.Base) + sh.Offset);
+                if (address % 2 != 0) {
+                    eventBus.Publish(new UnalignedMemoryAccessEvent {
+                        InstructionWord = sh.ConvertToInt(),
+                        AccessSize = 2,
+                        InstructionAddress = (ulong)Registers.Get(MipsGprRegisters.Pc),
+                        MemoryAddress = address
+                    });
+                    break;
+                }
+                short value = (short)(Registers.Get<MipsGprRegisters>(sh.Rt) & 0xFFFF);
+                Int16ToBytes(value, memoryBuffer.Span[..2]);
+                WriteMemory(address, memoryBuffer[..2]);
+                break;
+            }
+            case Lui lui: {
+                Registers.Set<MipsGprRegisters>(lui.Rt, lui.Immediate << 16);
+                break;
+            }
             case Sw sw: {
                 ulong address = (ulong)((uint)Registers.Get<MipsGprRegisters>(sw.Base) + sw.Offset);
                 if ((address & 0b11) != 0) {
@@ -174,14 +210,12 @@ public partial class Monocycle {
                 }
                 break;
             }
-            case Lwcz lwcz: {
+            case Lwcz lwcz when lwcz.Coprocessor != 1: {
                 ulong address = (ulong)((uint)Registers.Get<MipsGprRegisters>(lwcz.Base) + lwcz.Offset);
                 ReadMemory(address, memoryBuffer);
                 int value = BytesToInt32(memoryBuffer.Span);
                 if (lwcz.Coprocessor == 0) { // syscontrol
                     Registers.Set<MipsSpecialRegisters>(lwcz.Ft, value);
-                }else if (lwcz.Coprocessor == 1) { // fpu
-                    Registers.Set<MipsFpuRegisters>(lwcz.Ft, value);
                 }else {
                     eventBus.Publish(new UnsupportedCoprocessorEvent() {
                         Address = (uint)Registers.Get(MipsGprRegisters.Pc),
@@ -191,13 +225,11 @@ public partial class Monocycle {
                 }
                 break;
             }
-            case Swcz swcz: {
+            case Swcz swcz when swcz.Coprocessor != 1: {
                 ulong address = (ulong)(Registers.Get<MipsGprRegisters>(swcz.Base) + swcz.Offset);
                 int value;
                 if (swcz.Coprocessor == 0) { // syscontrol
                     value = Registers.Get<MipsSpecialRegisters>(swcz.Rt);
-                }else if (swcz.Coprocessor == 1) { // fpu
-                    value = Registers.Get<MipsFpuRegisters>(swcz.Rt);
                 }else {
                     eventBus.Publish(new UnsupportedCoprocessorEvent() {
                         Address = (uint)Registers.Get(MipsGprRegisters.Pc),

@@ -1,6 +1,7 @@
 ﻿using Mercury.Engine.Common;
 using Mercury.Engine.Common.Builders;
 using Mercury.Engine.Memory;
+using Mercury.Engine.Mips.Runtime.Fpu;
 using Mercury.Engine.Mips.Runtime.OS;
 using Mercury.Engine.Mips.Runtime.Simple;
 using Mercury.Engine.Modules.Gpu;
@@ -20,6 +21,11 @@ public class MipsMachineBuilder : MachineBuilder {
     public MipsMachineBuilder WithMipsMonocycle() {
         cpu = new Monocycle();
         Modules.Add(new Monocycle());
+        return this;
+    }
+
+    public MipsMachineBuilder WithMipsFpu() {
+        Modules.Add(new MipsFpuModule());
         return this;
     }
 
