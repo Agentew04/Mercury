@@ -1,11 +1,13 @@
 ﻿using Mercury.Engine.Common;
 using Mercury.Engine.Common.Builders;
 using Mercury.Engine.Memory;
+using Mercury.Engine.Mips.Runtime.Fpu;
 using Mercury.Engine.Mips.Runtime.OS;
 using Mercury.Engine.Mips.Runtime.Simple;
 using Mercury.Engine.Modules.Gpu;
 using Mercury.Engine.Modules.Gpu.Configs;
 using Mercury.Engine.Modules.Gpu.Events;
+using Microsoft.Win32;
 
 namespace Mercury.Engine.Mips.Runtime;
 
@@ -22,7 +24,17 @@ public class MipsMachineBuilder : MachineBuilder {
         Modules.Add(new Monocycle());
         return this;
     }
+    public MipsMachineBuilder WithMipsFpu()
+    {
+        if (cpu is not Monocycle mono)
+        {
+            throw new InvalidOperationException("A FPU precisa de uma CPU Monocycle. Chame WithCpu antes de WithMipsFpu.");
+        }
 
+        Modules.Add(new MipsFpu(mono.Registers, mono.Flags));
+
+        return this;
+    }
     public MipsMachineBuilder WithCpu(ICpuModule cpu) {
         this.cpu = cpu;
         Modules.Add(cpu);

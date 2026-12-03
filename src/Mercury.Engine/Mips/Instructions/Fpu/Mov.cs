@@ -7,7 +7,6 @@ namespace Mercury.Engine.Mips.Instructions;
 [FormatExact(31,26,17)]
 [FormatExact(20,16,0)]
 [FormatExact(25,21,[16,17,20])]
-[FormatExact(10,6,0)]
 [FormatExact(5,0,6)]
 public partial class Mov : IInstruction {
     

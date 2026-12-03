@@ -1,218 +1,226 @@
-# Relatório de mudanças: trabalho Mercury
+# Relatório do trabalho: Mercury
 
-**Aluno:** _(preencher)_
-**Disciplina:** Arquitetura de Computadores
-**Repositório:** https://github.com/FranciscoCSJunior/Mercury
+Aluno: Francisco das Chagas Sousa Júnior
+Disciplina: Arquitetura de Computadores
+Repositório: https://github.com/FranciscoCSJunior/Mercury
 
----
+## 1. O que foi feito
 
-## Progresso
+O trabalho pedia duas coisas: adicionar ao simulador as instruções MIPS que faltavam (MFHI, MTHI, LH, SH, LUI e JAL) e separar a FPU da CPU, transformando-a num módulo próprio que se comunica com a CPU por eventos. As duas partes foram concluídas e testadas no Editor do Mercury.
 
-| Tarefa | Situação |
+Durante os testes encontrei também dois erros no código original, que corrigi: a instrução MTLO copiava os dados no sentido contrário, e a definição da `mov.fmt` só aceitava `$f0` como registrador de destino.
+
+## 2. Arquivos
+
+Arquivos adicionados:
+
+| Arquivo | Conteúdo |
 |---|---|
-| MFHI | ✅ Concluída |
-| MTHI | ✅ Concluída |
-| LH | ✅ Concluída |
-| SH | ✅ Concluída |
-| LUI | ✅ Concluída |
-| JAL | ✅ Concluída |
-| Separar a FPU em um módulo | ⏳ Pendente |
-| _Extra:_ correção do bug na MTLO | ✅ Concluída |
+| `src/Mercury.Engine/Mips/Instructions/Arithmetic/Mfhi.cs` | Formato da MFHI |
+| `src/Mercury.Engine/Mips/Instructions/Arithmetic/Mthi.cs` | Formato da MTHI |
+| `src/Mercury.Engine/Mips/Instructions/Memory/Lh.cs` | Formato da LH |
+| `src/Mercury.Engine/Mips/Instructions/Memory/Sh.cs` | Formato da SH |
+| `src/Mercury.Engine/Mips/Instructions/Logical/Lui.cs` | Formato da LUI |
+| `src/Mercury.Engine/Mips/Instructions/Branch/Jal.cs` | Formato da JAL |
+| `src/Mercury.Engine/Mips/Runtime/Events/UnhandledInstructionEvent.cs` | Evento que a CPU publica quando não executa uma instrução |
+| `src/Mercury.Engine/Mips/Runtime/Events/BranchRequestEvent.cs` | Evento com que a FPU pede um desvio à CPU |
+| `src/Mercury.Engine/Mips/Runtime/Fpu/MipsFpu.cs` | Módulo da FPU |
 
----
+Arquivos modificados:
 
-## Resumo dos arquivos
-
-### Adicionados
-| Arquivo | Descrição |
+| Arquivo | Mudança |
 |---|---|
-| `src/Mercury.Engine/Mips/Instructions/Arithmetic/Mfhi.cs` | Definição do formato da instrução MFHI |
-| `src/Mercury.Engine/Mips/Instructions/Arithmetic/Mthi.cs` | Definição do formato da instrução MTHI |
-| `src/Mercury.Engine/Mips/Instructions/Memory/Lh.cs` | Definição do formato da instrução LH |
-| `src/Mercury.Engine/Mips/Instructions/Memory/Sh.cs` | Definição do formato da instrução SH |
-| `src/Mercury.Engine/Mips/Instructions/Logical/Lui.cs` | Definição do formato da instrução LUI |
-| `src/Mercury.Engine/Mips/Instructions/Branch/Jal.cs` | Definição do formato da instrução JAL |
+| `src/Mercury.Engine/Mips/Runtime/Simple/Monocycle.TypeR.cs` | `case` da MFHI e da MTHI; correção da MTLO |
+| `src/Mercury.Engine/Mips/Runtime/Simple/Monocycle.TypeI.cs` | `case` da LH, da SH e da LUI |
+| `src/Mercury.Engine/Mips/Runtime/Simple/Monocycle.TypeJ.cs` | Execução da JAL |
+| `src/Mercury.Engine/Mips/Runtime/Simple/Monocycle.Execute.cs` | Saiu a chamada a `ExecuteTypeF`; a CPU passa a publicar o `UnhandledInstructionEvent` |
+| `src/Mercury.Engine/Mips/Runtime/Simple/Monocycle.cs` | A CPU passa a ouvir o `BranchRequestEvent` |
+| `src/Mercury.Engine/Mips/Runtime/MipsMachineBuilder.cs` | Método `WithMipsFpu()` |
+| `src/Mercury.Editor/Services/ExecuteService.cs` | O Editor monta a máquina com `.WithMipsFpu()` |
+| `src/Mercury.Engine/Mips/Instructions/Fpu/Mov.cs` | Removido o `[FormatExact(10,6,0)]` |
 
-### Modificados
-| Arquivo | Descrição |
-|---|---|
-| `src/Mercury.Engine/Mips/Runtime/Simple/Monocycle.TypeR.cs` | Adicionados o `case Mfhi` e o `case Mthi` (execução da MFHI e da MTHI); corrigido o `case Mtlo` (extra) |
-| `src/Mercury.Engine/Mips/Runtime/Simple/Monocycle.TypeI.cs` | Adicionados o `case Lh`, o `case Sh` e o `case Lui` (execução da LH, da SH e da LUI) |
-| `src/Mercury.Engine/Mips/Runtime/Simple/Monocycle.TypeJ.cs` | Adicionado o tratamento da `Jal` (execução da JAL) |
+Arquivo removido: `src/Mercury.Engine/Mips/Runtime/Simple/Monocycle.TypeF.cs`. O código dele foi para `Fpu/MipsFpu.cs`.
 
----
+## 3. Instruções novas
 
-## Detalhes por instrução
+Cada instrução nova precisou de duas partes: uma classe que descreve o formato de bits (com os atributos `[FormatExact]` para os bits fixos e `[Field]` para os campos variáveis, que o Source Generator usa para gerar o codificador e o decodificador) e um `case` na CPU com o comportamento. Os valores de opcode e funct foram conferidos com os testes que já existiam no projeto (`TypeRTest.cs`, `TypeITest.cs` e `TypeJTest.cs`).
 
-### MFHI (Move From HI)
+### MFHI e MTHI
 
-**Semântica:** `rd ← HI`. Copia o registrador especial `HI` (onde `mult`/`div` guardam parte do resultado) para um registrador de propósito geral.
+A MFHI copia o registrador especial HI para um registrador comum (`rd = HI`) e a MTHI faz o contrário (`HI = rs`). O HI é onde a `mult` e a `div` guardam parte do resultado.
 
-**Formato (tipo R):**
+As duas são do tipo R, com opcode 0. A MFHI tem funct 16 e usa só o campo `rd` (bits 15 a 11); o resto é zero. A MTHI tem funct 17 e usa só o `rs` (bits 25 a 21). Como na MTHI os bits 20 a 6 são todos zero, usei um único `[FormatExact(20,0,17)]` para eles e o funct, como já era feito na `Mtlo`.
 
-| Campo | Bits | Valor |
-|---|---|---|
-| opcode | 31–26 | 0 |
-| rs | 25–21 | 0 |
-| rt | 20–16 | 0 |
-| rd | 15–11 | variável |
-| shamt | 10–6 | 0 |
-| funct | 5–0 | 16 (`0x10`) |
+Na CPU, o `case Mfhi` grava em `rd` o valor de `MipsGprRegisters.Hi`, e o `case Mthi` grava em `Hi` o conteúdo do registrador `rs`.
 
-**Arquivos:**
-- `Mfhi.cs` (novo): classe `Mfhi` com `[FormatExact]` para os bits fixos (31–16, 10–6 e funct = 16) e `[Field(15,11)]` para o `Rd`. Segue o mesmo padrão da `Mflo`, mudando só o funct (18 → 16).
-- `Monocycle.TypeR.cs` (modificado): novo `case Mfhi`, que grava em `Rd` o valor de `MipsGprRegisters.Hi`.
+### LH e SH
 
-**Verificação:** o projeto `Mercury.Engine` compila sem erros. Os valores do formato batem com os testes existentes em `Mercury.Engine.Test/Mips/Assembly/TypeRTest.cs` (`MfhiAssembly`/`MfhiDisassembly`).
+A LH lê 2 bytes da memória e coloca num registrador de 32 bits com extensão de sinal (por exemplo, `0xFFFB` vira `0xFFFFFFFB`, ou seja, -5). É isso que a diferencia da LHU, que preenche com zeros. A SH grava na memória os 16 bits de baixo de um registrador, sem mexer nos bytes vizinhos.
 
-### MTHI (Move To HI)
+As duas são do tipo I, com os campos `base`, `rt` e `offset`. A LH tem opcode 33 (`100001`) e a SH, opcode 41 (`101001`). No MIPS os loads começam com `100` e os stores com `101`, e os bits do fim indicam o tamanho do acesso, o que ajudou a descobrir os valores.
 
-**Semântica:** `HI ← rs`. Copia o conteúdo de um registrador de propósito geral para o registrador especial `HI`.
+O `case Lh` segue o da LHU: calcula o endereço, avisa se ele for ímpar (acesso desalinhado), lê 2 bytes e converte. A diferença é que o valor fica como `short`, e a conversão para `int` já faz a extensão de sinal.
 
-**Formato (tipo R):**
+O `case Sh` calcula o endereço, verifica o alinhamento, converte o registrador para `short` e grava com `WriteMemory(address, memoryBuffer[..2])`. É importante gravar só os 2 primeiros bytes do buffer: gravando o buffer inteiro, os 2 bytes seguintes da memória seriam sobrescritos.
 
-| Campo | Bits | Valor |
-|---|---|---|
-| opcode | 31–26 | 0 |
-| rs | 25–21 | variável |
-| rt, rd, shamt | 20–6 | 0 |
-| funct | 5–0 | 17 (`0x11`) |
+### LUI
 
-**Arquivos:**
-- `Mthi.cs` (novo): classe `Mthi` com `[FormatExact(31,26,0)]` para o opcode, `[FormatExact(20,0,17)]` para os bits 20–0 (como os bits 20–6 são zero, o valor desse intervalo é o próprio funct) e `[Field(25,21)]` para o `Rs`. Segue o padrão da `Mtlo`, com funct 17 no lugar de 19.
-- `Monocycle.TypeR.cs` (modificado): novo `case Mthi`, que grava em `MipsGprRegisters.Hi` o conteúdo do registrador `Rs` (`Registers.Get<MipsGprRegisters>(mthi.Rs)`).
+A LUI coloca um valor de 16 bits na metade de cima do registrador e zera a de baixo (`lui $t0, 0x1234` deixa `$t0 = 0x12340000`). Junto com a `ori`, é o que permite carregar constantes de 32 bits, e é a base das pseudo-instruções `li` e `la`.
 
-**Verificação:** o projeto `Mercury.Engine` compila sem erros. Os valores do formato batem com os testes em `TypeRTest.cs` (`MthiAssembly`/`MthiDisassembly`, ex.: `mthi $ra` → `0x03E00011`).
+É do tipo I com opcode 15. O campo `rs` não é usado e deve ser zero, então ficou fixo com `[FormatExact(25,21,0)]`. Na CPU, o resultado é `ZeroExtend(Immediate) << 16`.
 
-### LH (Load Halfword)
+### JAL
 
-**Semântica:** `rt ← SignExtend(Mem[base + offset], 16 bits)`. Lê meia palavra (2 bytes) da memória e grava num registrador de 32 bits com **extensão de sinal**: o bit 15 é replicado nos 16 bits superiores (ex.: `0xFFFB` vira `0xFFFFFFFB` = -5). É o que a diferencia da `LHU`, que estende com zeros (`0xFFFB` vira `0x0000FFFB` = 65531).
+A JAL é a chamada de função: salva o endereço de retorno em `$ra` e salta para o destino. É do tipo J com opcode 3 (a J tem opcode 2) e um campo de 26 bits com o endereço dividido por 4.
 
-**Formato (tipo I):**
+Na CPU, a execução chama o `Link()`, que já existia e grava o endereço de retorno levando em conta o delay slot, e depois calcula o destino como a J faz: os 4 bits de cima do PC atual com `Immediate << 2`. O salto é feito marcando `isExecutingBranch` e `branchAddress`, e não alterando o PC direto, porque é o `ClockAsync` que faz o desvio.
 
-| Campo | Bits | Valor |
-|---|---|---|
-| opcode | 31–26 | 33 (`100001`) |
-| base | 25–21 | variável |
-| rt | 20–16 | variável |
-| offset | 15–0 | variável (com sinal) |
+### Teste no Editor
 
-**Arquivos:**
-- `Lh.cs` (novo): classe `Lh` com `[FormatExact(31,26,33)]` e os campos `Base`, `Rt` e `Offset` (`short`). Mesmo formato da `Lhu`, que tem opcode 37 (`100101`); as duas diferem só em um bit.
-- `Monocycle.TypeI.cs` (modificado): novo `case Lh`. Calcula o endereço (`Base + Offset`), publica `UnalignedMemoryAccessEvent` se o endereço for ímpar, lê 2 bytes com `ReadMemory` e converte com `BytesToInt16`. Como o resultado é mantido como `short` (com sinal), a conversão implícita para `int` no `Registers.Set` faz a extensão de sinal. Na `Lhu`, o valor é convertido para `ushort`, o que resulta em extensão por zero.
-
-**Verificação:** o projeto `Mercury.Engine` compila sem erros. O opcode bate com os testes em `TypeITest.cs` (`LhAssembly`/`LhDisassembly`, ex.: `0x8561000F`).
-
-### SH (Store Halfword)
-
-**Semântica:** `Mem[base + offset] ← rt[15..0]`. Grava os 16 bits menos significativos do registrador `rt` na memória (2 bytes). Os bytes vizinhos não são alterados.
-
-**Formato (tipo I):**
-
-| Campo | Bits | Valor |
-|---|---|---|
-| opcode | 31–26 | 41 (`101001`) |
-| base | 25–21 | variável |
-| rt | 20–16 | variável |
-| offset | 15–0 | variável (com sinal) |
-
-O opcode segue o padrão do MIPS para acessos à memória: loads começam com `100` e stores com `101`, e os bits finais indicam o tamanho (`00` = byte, `01` = meia palavra, `11` = palavra). LH = `100001` (33), SH = `101001` (41).
-
-**Arquivos:**
-- `Sh.cs` (novo): classe `Sh` com `[FormatExact(31,26,41)]` e os campos `Base`, `Rt` e `Offset`. Mesmo formato do `Sb` (opcode 40).
-- `Monocycle.TypeI.cs` (modificado): novo `case Sh`. Calcula o endereço (`Base + Offset`), publica `UnalignedMemoryAccessEvent` se o endereço for ímpar (`(address & 0b1) != 0`), converte o conteúdo de `rt` para 16 bits com um cast (descartando os 16 bits superiores), transforma em bytes com o helper `Int16ToBytes` (já existente em `Monocycle.Helpers.cs`, respeitando a endianness) e grava só 2 bytes com `WriteMemory(address, memoryBuffer[..2])`.
-
-**Cuidado observado:** gravar o buffer inteiro (`memoryBuffer`, 4 bytes) sobrescreveria os 2 bytes seguintes da memória com o conteúdo residual do buffer. Por isso a gravação usa explicitamente `memoryBuffer[..2]`.
-
-**Verificação:** o projeto `Mercury.Engine` compila sem erros. O opcode bate com os testes em `TypeITest.cs` (`ShAssembly`/`ShDisassembly`, ex.: `0xA561000F`).
-
-### LUI (Load Upper Immediate)
-
-**Semântica:** `rt ← immediate << 16`. Coloca o imediato de 16 bits na metade superior do registrador e zera a metade inferior (ex.: `lui $t0, 0x1234` → `$t0 = 0x12340000`). Junto com a `ori`, é usada para carregar constantes de 32 bits (é a base das pseudo-instruções `li` e `la`).
-
-**Formato (tipo I):**
-
-| Campo | Bits | Valor |
-|---|---|---|
-| opcode | 31–26 | 15 (`001111`) |
-| rs | 25–21 | 0 (não usado) |
-| rt | 20–16 | variável |
-| immediate | 15–0 | variável |
-
-**Arquivos:**
-- `Lui.cs` (novo): classe `Lui` com `[FormatExact(31,26,15)]` para o opcode, `[FormatExact(25,21,0)]` para o `rs` (sempre zero, sem propriedade correspondente) e os campos `Rt` e `Immediate`. Diferente da `Ori`, que usa o `rs` como operando. Fixar o `rs` em zero faz com que padrões com `rs ≠ 0`, que não são uma `lui` válida, não sejam reconhecidos como LUI.
-- `Monocycle.TypeI.cs` (modificado): novo `case Lui`, que grava em `Rt` o valor `ZeroExtend(Immediate) << 16`. O `ZeroExtend` (helper já existente) converte o imediato para `int` sem extensão de sinal, e o deslocamento de 16 bits leva-o para a metade superior. Para imediatos ≥ `0x8000` o resultado é negativo como `int` (ex.: `0x80000000`), o que é o comportamento esperado em 32 bits.
-
-**Verificação:** o projeto `Mercury.Engine` compila sem erros. O formato bate com os testes em `TypeITest.cs` (`LuiAssembly`/`LuiDisassembly`, ex.: `0x3C01000F`).
-
-### JAL (Jump And Link)
-
-**Semântica:** `$ra ← PC + 4` (ou `PC + 8` com branch delay slot) e `PC ← PC[31..28] | (target << 2)`. É a chamada de função do MIPS: salva o endereço de retorno em `$ra` e salta para o destino. O retorno é feito com `jr $ra`.
-
-**Formato (tipo J):**
-
-| Campo | Bits | Valor |
-|---|---|---|
-| opcode | 31–26 | 3 (`000011`) |
-| target | 25–0 | variável (endereço ÷ 4) |
-
-Difere da `J` (opcode 2, `000010`) apenas no último bit do opcode.
-
-**Arquivos:**
-- `Jal.cs` (novo): classe `Jal` com `[FormatExact(31,26,3)]` e o campo `[Field(25,0)] int Immediate`. Mesmo formato da `J`, incluindo os dois `ToString()` (um deles recebe os bits altos do PC para exibir o endereço completo).
-- `Monocycle.TypeJ.cs` (modificado): novo `if (instruction is Jal jal)` em `ExecuteTypeJ`. Chama o helper já existente `Link()` (de `Monocycle.Helpers.cs`), que grava em `$ra` o endereço de retorno levando em conta a configuração `UseBranchDelaySlot`, e depois calcula o destino como a `J`: os 4 bits superiores do PC atual combinados com `Immediate << 2`. O salto não altera o PC diretamente: marca `isExecutingBranch = true` e preenche `branchAddress`, e o `ClockAsync` efetua o desvio (o que permite simular o delay slot).
-
-**Verificação:** o projeto `Mercury.Engine` compila sem erros. O formato bate com os testes em `TypeJTest.cs` (`JalAssembly`/`JalDisassembly`, ex.: `jal 0x0040001C` → `0x0C100007`).
-
----
-
-## Teste de execução no Editor
-
-Além de conferir o formato de bits com os valores dos testes existentes, as instruções foram executadas passo a passo no Editor do Mercury com o programa abaixo (projeto criado em branco, SO Mars, MIPS big-endian):
+Criei um projeto em branco no Editor (SO Mars) e executei passo a passo o programa abaixo:
 
 ```asm
 .data
-valor: .word 0xAABBCCDD     # 4 bytes conhecidos em 0x10010000
+valor: .word 0xAABBCCDD
 
 .text
 main:
-    lui  $t0, 0x1234        # $t0 = 0x12340000
-    ori  $t0, $t0, 0x8005   # $t0 = 0x12348005
-    lui  $s0, 0x1001        # $s0 = 0x10010000 (endereço de "valor")
-    sh   $t0, 0($s0)        # grava só 0x8005 nos 2 primeiros bytes
-    lh   $t1, 0($s0)        # $t1 = 0xFFFF8005 (sinal estendido)
-    lhu  $t2, 0($s0)        # $t2 = 0x00008005 (sem sinal, para comparar)
-    mthi $t0                # HI  = 0x12348005
-    mfhi $t3                # $t3 = 0x12348005
-    jal  funcao             # $ra = endereço de retorno
-    li   $v0, 10            # sair
+    lui  $t0, 0x1234
+    ori  $t0, $t0, 0x8005   # t0 = 0x12348005
+    lui  $s0, 0x1001        # endereço de "valor"
+    sh   $t0, 0($s0)
+    lh   $t1, 0($s0)
+    lhu  $t2, 0($s0)
+    mthi $t0
+    mfhi $t3
+    jal  funcao
+    li   $v0, 10
     syscall
 funcao:
-    addi $t4, $zero, 7      # $t4 = 7 (prova que a função rodou)
+    addi $t4, $zero, 7
     jr   $ra
 ```
 
-**Resultados (todos conforme o esperado):**
+Resultados:
 
-| Verificação | Esperado | Obtido | Instrução testada |
-|---|---|---|---|
-| `t0` | `0x12348005` | `0x12348005` ✅ | LUI |
-| Memória em `0x10010000` | `0x8005CCDD` | `0x8005CCDD` ✅ | SH (os bytes vizinhos `CCDD` foram preservados) |
-| `t1` | `0xFFFF8005` | `0xFFFF8005` ✅ | LH (extensão de sinal) |
-| `t2` | `0x00008005` | `0x00008005` ✅ | LHU (comparação) |
-| `t3` | `0x12348005` | `0x12348005` ✅ | MTHI + MFHI |
-| `t4` | `0x00000007` | `0x00000007` ✅ | JAL (a função foi executada e retornou com `jr $ra`) |
+| Registrador ou memória | Valor obtido | Instrução verificada |
+|---|---|---|
+| `t0` | `0x12348005` | LUI |
+| memória em `0x10010000` | `0x8005CCDD` | SH (os bytes `CCDD` foram mantidos) |
+| `t1` | `0xFFFF8005` | LH, com extensão de sinal |
+| `t2` | `0x00008005` | LHU, para comparar |
+| `t3` | `0x12348005` | MTHI e MFHI |
+| `t4` | `0x00000007` | JAL (a função rodou e voltou) |
 
-A correção da MTLO foi testada em seguida, acrescentando `mtlo $t0` e `mflo $t5` ao programa: `t5 = 0x12348005` ✅ (o valor de `t0` foi copiado para o `LO` e lido de volta, e o `t0` não foi sobrescrito).
+Todos os valores foram os esperados. Depois acrescentei `mtlo $t0` e `mflo $t5` para testar a correção da MTLO, e o `t5` ficou com `0x12348005`.
 
----
+## 4. Separação da FPU
 
-## Observações sobre o código original
+### Situação original
 
-- **Testes de comportamento não compilam:** `ArithmeticBehaviourTest.cs` e `SystemBehaviourTest.cs` chamam `MipsMachineBuilder.WithAnonymousOs()`, que não existe no Engine. Por isso o projeto `Mercury.Engine.Test` inteiro não compila, independentemente das instruções novas.
-- **`case Sw` em `Monocycle.TypeI.cs`:** ao publicar `UnalignedMemoryAccessEvent`, usa `AccessSize = 2`, mas uma palavra tem 4 bytes. Provável erro de cópia (não corrigido).
-- **`case Jalr` em `Monocycle.TypeR.cs` (a confirmar):** grava em `rd` o valor atual do PC (endereço da própria `jalr`) em vez do endereço de retorno (`PC + 4`/`PC + 8`, como faz o helper `Link()`), e altera o PC diretamente em vez de usar o mecanismo de branch (`isExecutingBranch`/`branchAddress`). Como o `ClockAsync` soma 4 ao PC depois de instruções sem branch, o salto iria para `rs + 4` e não para `rs`. Não corrigido.
-- **Editor: projetos criados a partir de um modelo não executam.** Em `ProjectService.cs`, `CreateProjectAsync` (projeto em branco) chama `AddDefaultModules`, que adiciona os módulos de CPU e memória, mas `CreateProjectFromTemplateAsync` não chama. O projeto fica com `<Modules />` vazio e, ao executar, `ExecuteService.LoadProgram()` (linha 69) lança `InvalidOperationException: Sequence contains no elements` no `.First()` e o Editor fecha. Contorno usado nos testes: criar o projeto em branco. Não corrigido.
-- **Editor: o RAM Viewer não atualiza os valores após uma escrita.** Em `RamViewModel.cs`, o handler de `MemoryWriteEvent` (`MemoryAccessed`) só destaca a linha acessada; os valores só são relidos quando a página muda (`PopulateRam()`). Durante o teste, depois do `sh` a tela continuou mostrando `0xAABBCCDD` até a página ser trocada e voltar, e então mostrou `0x8005CCDD`. Não corrigido.
-- **`MipsMachineBuilder.WithMipsMonocycle()`:** cria duas instâncias de `Monocycle` (`cpu = new Monocycle();` e `Modules.Add(new Monocycle());`). Possível bug, a investigar.
-- **Bug no `case Mtlo` em `Monocycle.TypeR.cs` (corrigido, extra):** o código original fazia `Registers.Set<MipsGprRegisters>(mtlo.Rs, Registers.Get(MipsGprRegisters.Lo))`, ou seja, `rs ← LO`. É o sentido inverso da definição do MIPS (`LO ← rs`): a instrução sobrescrevia o registrador `rs` em vez de alterar o `LO`. Foi corrigido para `Registers.Set<MipsGprRegisters>(MipsGprRegisters.Lo, Registers.Get<MipsGprRegisters>(mtlo.Rs))`, no mesmo padrão da MTHI. O teste `TestHiLo` em `ArithmeticBehaviourTest.cs` já esperava esse comportamento (`mtlo $t1` seguido de `mflo $t3` e `beq $t1, $t3`).
+A FPU ficava dentro da CPU, no método `ExecuteTypeF` (arquivo `Monocycle.TypeF.cs`, cerca de 380 linhas). O `Execute` tentava as instruções do tipo R, I e J e, por último, as de ponto flutuante. Não havia como montar uma máquina sem FPU ou trocar a FPU sem mexer na CPU.
+
+### Como ficou
+
+Agora a FPU é a classe `MipsFpu`, um módulo como a memória e o sistema operacional, e conversa com a CPU só pelo barramento de eventos:
+
+1. A CPU tenta executar a instrução como tipo R, I ou J.
+2. Se não conseguir, publica um `UnhandledInstructionEvent` com a instrução e o endereço dela.
+3. A FPU, que está inscrita nesse evento, verifica se a instrução é de ponto flutuante. Se for, executa e marca `Handled = true`. Se não for, não faz nada.
+4. A CPU olha o `Handled`. Se estiver marcado, a instrução foi executada. Se não, a CPU publica o `UntreatedInstructionEvent`, como já fazia antes para instruções desconhecidas.
+
+Se a máquina for montada sem a FPU, ninguém responde ao evento e as instruções de ponto flutuante só caem como "não tratadas", sem travar o simulador.
+
+### Problemas encontrados e como resolvi
+
+O primeiro foi a CPU saber se a FPU executou a instrução. A maioria dos eventos do projeto é `readonly struct`, que é copiada quando passa pelo barramento, então uma alteração feita pela FPU não chegaria na CPU. Por isso o `UnhandledInstructionEvent` é uma `class`, e a CPU vê o `Handled` que a FPU alterou.
+
+Também foi preciso garantir que a FPU termine antes de a CPU olhar o `Handled`. O `EventBus` não espera os handlers assíncronos, então a FPU se inscreve com um handler síncrono.
+
+A FPU usa coisas que são da CPU: os registradores `$f`, os registradores inteiros (na `mfc1` e na `mtc1`) e as flags de comparação (gravadas pela `c.eq.s` e lidas pela `bc1t`). A `MipsFpu` recebe no construtor a mesma coleção de registradores e o mesmo vetor de flags da CPU. Num MIPS real o coprocessador 1 também compartilha esse estado com a CPU.
+
+A `bc1t` e a `bc1f` precisam mudar o PC, que é da CPU. Em vez de a FPU alterar o PC, ela publica um `BranchRequestEvent` com o deslocamento, e a CPU chama o `BranchTo` que já existia. Assim o controle do desvio (e do delay slot) continua na CPU.
+
+O acesso à memória (`lwc1`, `swc1`, `ldc1`, `sdc1`) já era feito por eventos e não precisou de mudança.
+
+Para montar a máquina com a FPU, criei o método `WithMipsFpu()` no `MipsMachineBuilder`. Ele precisa ser chamado depois de `WithCpu(...)`, porque pega os registradores e as flags da CPU; se a CPU não tiver sido definida, lança uma exceção. No Editor, o `ExecuteService` passou a chamar `.WithMipsFpu()`.
+
+### Teste no Editor
+
+```asm
+.data
+a: .float 2.0
+b: .float 8.0
+
+.text
+main:
+    lui   $s0, 0x1001
+    lwc1  $f0, 0($s0)        # 2.0
+    lwc1  $f2, 4($s0)        # 8.0
+
+    add.s  $f4,  $f0, $f2
+    sub.s  $f6,  $f2, $f0
+    mul.s  $f8,  $f0, $f2
+    div.s  $f10, $f2, $f0
+    sqrt.s $f12, $f8
+    neg.s  $f14, $f0
+    mov.s  $f16, $f2
+
+    mfc1  $t0, $f4
+    li    $t5, 0x3F800000    # 1.0
+    mtc1  $t5, $f18
+
+    c.lt.s $f0, $f2          # verdadeiro
+    bc1t  pulou1
+    addi  $t1, $zero, 1      # não deve executar
+pulou1:
+    addi  $t2, $zero, 2
+
+    c.eq.s $f0, $f2          # falso
+    bc1f  pulou2
+    addi  $t3, $zero, 3      # não deve executar
+pulou2:
+    addi  $t4, $zero, 4
+
+    li    $v0, 10
+    syscall
+```
+
+Resultados:
+
+| Registrador | Valor obtido | Significado |
+|---|---|---|
+| `f4` | `0x41200000` (10.0) | `add.s` |
+| `f6` | `0x40C00000` (6.0) | `sub.s` |
+| `f8` | `0x41800000` (16.0) | `mul.s` |
+| `f10` | `0x40800000` (4.0) | `div.s` |
+| `f12` | `0x40800000` (4.0) | `sqrt.s` |
+| `f14` | `0xC0000000` (-2.0) | `neg.s` |
+| `f16` | `0x41000000` (8.0) | `mov.s`, depois da correção do `Mov.cs` |
+| `f18` | `0x3F800000` (1.0) | `mtc1` |
+| `t0` | `0x41200000` | `mfc1` |
+| `t1` | `0` | o `bc1t` desviou |
+| `t2` | `2` | |
+| `t3` | `0` | o `bc1f` desviou |
+| `t4` | `4` | |
+
+As contas mostram que a CPU passa as instruções para a FPU, e os valores de `t1` e `t3` mostram que os pedidos de desvio da FPU chegam à CPU.
+
+## 5. Correções extras
+
+### MTLO
+
+O `case Mtlo` original fazia `Registers.Set<MipsGprRegisters>(mtlo.Rs, Registers.Get(MipsGprRegisters.Lo))`, ou seja, copiava o LO para o `rs`. A MTLO deveria fazer o contrário (`LO = rs`). Corrigi para `Registers.Set<MipsGprRegisters>(MipsGprRegisters.Lo, Registers.Get<MipsGprRegisters>(mtlo.Rs))`, igual à MTHI. O teste `TestHiLo` em `ArithmeticBehaviourTest.cs` já esperava esse comportamento.
+
+### Formato da `mov.fmt`
+
+No primeiro teste da FPU, só o `f16` ficou zerado. O `case Mov` era o mesmo do código original, então fui olhar a definição da instrução em `Mov.cs`, que tinha estes dois atributos:
+
+```csharp
+[FormatExact(10,6,0)]
+...
+[Field(10,6)]
+public byte Fd { get; set; }
+```
+
+O primeiro diz que os bits 10 a 6 são sempre zero, e o segundo diz que esses mesmos bits são o registrador de destino. Pelo formato do MIPS (`17 | fmt | 0 | fs | fd | 6`), o segundo está certo. Com o `FormatExact`, a `mov.s` só era reconhecida quando o destino era `$f0`, e `mov.s $f16, $f2` não era decodificada como `Mov`. Removi a linha do `FormatExact` e, repetindo o teste, o `f16` ficou com `0x41000000`.
