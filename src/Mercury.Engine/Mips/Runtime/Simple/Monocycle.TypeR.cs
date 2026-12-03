@@ -51,12 +51,20 @@ public partial class Monocycle {
                 }
                 break;
             }
-            case Mtlo mtlo: {
-                Registers.Set<MipsGprRegisters>(mtlo.Rs, Registers.Get(MipsGprRegisters.Lo));
+            case Mthi mthi: {
+                Registers.Set<MipsGprRegisters>(MipsGprRegisters.Hi, Registers.Get<MipsGprRegisters>(mthi.Rs));
                 break;
+            }
+            case Mtlo mtlo: {
+                    Registers.Set<MipsGprRegisters>(MipsGprRegisters.Lo, Registers.Get<MipsGprRegisters>(mtlo.Rs));
+                    break;
             }
             case Mflo mflo: {
                 Registers.Set<MipsGprRegisters>(mflo.Rd, Registers.Get(MipsGprRegisters.Lo));
+                break;
+            }
+            case Mfhi mfhi: {
+                Registers.Set<MipsGprRegisters>(mfhi.Rd, Registers.Get(MipsGprRegisters.Hi));
                 break;
             }
             case Movn movn: {
