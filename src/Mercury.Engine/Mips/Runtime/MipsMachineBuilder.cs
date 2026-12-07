@@ -73,8 +73,13 @@ public class MipsMachineBuilder : MachineBuilder {
         module.Map(AddressDecoderModule);
         Modules.Add(module);
         return this;
+    }    
+
+    public MipsMachineBuilder WithFpu() {
+        Modules.Add(new MipsFpu());
+        return this;
     }
-    
+
     public override MipsMachine Build() {
         if (Memory is null) {
             throw new InvalidOperationException("Data Memory must be set.");

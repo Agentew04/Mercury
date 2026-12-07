@@ -18,14 +18,25 @@ public partial class Monocycle {
             return;
         }
 
-        if (await ExecuteTypeF(instruction)) {
-            return;
-        }
-
         if (instruction is Nop) {
             return;
         }
         
+        bool handled = false;
+
+        await eventBus.PublishAsync(new UnrecognizedInstructionEvent {
+            Instruction = instruction, 
+            Address = (ulong)Registers.Get(MipsGprRegisters.Pc), 
+            Word = (uint)BytesToInt32(instructionBuffer.Span), 
+            Registers = Registers, 
+            BranchTo = BranchTo, 
+            MarkHandled = () => handled = true
+        });
+        
+        if (handled){
+            return;
+        }
+
         eventBus.Publish(new UntreatedInstructionEvent {
             Address = (ulong)Registers.Get(MipsGprRegisters.Pc),
             Word = BitConverter.ToUInt32(instructionBuffer.Span),

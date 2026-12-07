@@ -1,4 +1,4 @@
-﻿using System.Numerics;
+using System.Numerics;
 using System.Runtime.CompilerServices;
 using Mercury.Engine.Common;
 using Mercury.Engine.Mips.Instructions;
@@ -6,9 +6,32 @@ using Mercury.Engine.Mips.Runtime.Events;
 
 namespace Mercury.Engine.Mips.Runtime.Simple;
 
-public partial class Monocycle {
-    private async ValueTask<bool> ExecuteTypeF(IInstruction instruction) {
-        switch (instruction) {
+public sealed class MipsFpu : IModule {
+    private EventBus eventBus = null!;
+    private readonly List<IDisposable> subscriptions = [];
+
+    public bool[] Flags { get; } = new bool[8];
+
+    public event Action? OnFlagUpdate;
+
+    public void SubscribeToEvents(EventBus bus) {
+        this.eventBus = bus;
+        subscriptions.Add(bus.Subscribe<UnrecognizedInstructionEvent>(HandleInstruction));
+    }
+
+    public void UnsubscribeFromEvents() {
+        foreach (IDisposable disposable in subscriptions) {
+            disposable.Dispose();
+        }
+        subscriptions.Clear();
+    }
+
+    public void Dispose() {
+        UnsubscribeFromEvents();
+    }
+
+    private void HandleInstruction(UnrecognizedInstructionEvent e) {
+        switch (e.Instruction) {
             case Abs abs: {
                 switch (abs.Format) {
                     case TypeFInstruction.SinglePrecisionFormat:
@@ -41,13 +64,13 @@ public partial class Monocycle {
             }
             case Bc1F bc1F: {
                 if (!Flags[bc1F.Cc]) {
-                    BranchTo(bc1F.Offset);
+                    e.BranchTo(bc1F.Offset);
                 }
                 break;
             }
             case Bc1T bc1T: {
                 if (Flags[bc1T.Cc]) {
-                    BranchTo(bc1T.Offset);
+                    e.BranchTo(bc1T.Offset);
                 }
                 break;
             }
@@ -69,11 +92,11 @@ public partial class Monocycle {
                 break;
             }
             case Cfc1 cfc1: {
-                Registers.Set<MipsGprRegisters>(cfc1.Rt, Registers.Get<MipsFpuControlRegisters>(cfc1.Fs));
+                e.Registers.Set<MipsGprRegisters>(cfc1.Rt, e.Registers.Get<MipsFpuControlRegisters>(cfc1.Fs));
                 break;
             }
             case Ctc1 ctc1: {
-                Registers.Set<MipsFpuControlRegisters>(ctc1.Fs, Registers.Get<MipsGprRegisters>(ctc1.Rt));
+                e.Registers.Set<MipsFpuControlRegisters>(ctc1.Fs, e.Registers.Get<MipsGprRegisters>(ctc1.Rt));
                 break;
             }
             case CvtD cvtd: {
@@ -122,13 +145,13 @@ public partial class Monocycle {
                 break;
             }
             case Mfc1 mfc1: {
-                Registers.Set<MipsGprRegisters>(mfc1.Rt, Registers.Get<MipsFpuRegisters>(mfc1.Fs));
+                e.Registers.Set<MipsGprRegisters>(mfc1.Rt, e.Registers.Get<MipsFpuRegisters>(mfc1.Fs));
                 break;
             }
             case Mov mov: {
                 switch (mov.Format) {
                     case TypeFInstruction.SinglePrecisionFormat:
-                        Registers.Set<MipsFpuRegisters>(mov.Fd, Registers.Get<MipsFpuRegisters>(mov.Fs));
+                        e.Registers.Set<MipsFpuRegisters>(mov.Fd, e.Registers.Get<MipsFpuRegisters>(mov.Fs));
                         break;
                     case TypeFInstruction.DoublePrecisionFormat:
                         Write(mov.Fd, Read<double>(mov.Fs));
@@ -141,7 +164,7 @@ public partial class Monocycle {
                 break;
             }
             case Mtc1 mtc1: {
-                Registers.Set<MipsFpuRegisters>(mtc1.Fs, Registers.Get<MipsGprRegisters>(mtc1.Rt));
+                e.Registers.Set<MipsFpuRegisters>(mtc1.Fs, e.Registers.Get<MipsGprRegisters>(mtc1.Rt));
                 break;
             }
             case MulFloat mul: {
@@ -162,7 +185,7 @@ public partial class Monocycle {
             case Neg neg: {
                 // otimizacao, manipula bit do sinal diretamente
                 // nao precisa pensar no double pq o bit do sinal fica no 1o registrador mesmo
-                uint val = (uint)Registers.Get<MipsFpuRegisters>(neg.Fs);
+                uint val = (uint)e.Registers.Get<MipsFpuRegisters>(neg.Fs);
                 if (val >> 31 > 0)
                 {
                     // eh negativo. tem que setar msb para 0
@@ -173,7 +196,7 @@ public partial class Monocycle {
                     // eh positivo. tem que setar msb para 1
                     val = (val & 0x7FFF_FFFF) | 0x8000_0000;
                 }
-                Registers.Set<MipsFpuRegisters>(neg.Fd, (int)val);
+                e.Registers.Set<MipsFpuRegisters>(neg.Fd, (int)val);
                 break;
             }
             case Sqrt sqrt: {
@@ -207,27 +230,27 @@ public partial class Monocycle {
                 break;
             }
             default:
-                return false;
+                return;
         }
 
-        return true;
+        e.MarkHandled();
        
         void InvalidOp() {
             eventBus.Publish(new InvalidOperationEvent {
-                Address = (ulong)Registers.Get(MipsGprRegisters.Pc),
-                Word = (uint)BytesToInt32(instructionBuffer.Span)
+                Address = e.Address,
+                Word = e.Word
             });
         }
         
         T Read<T>(int reg) where T : unmanaged {
             if (typeof(T) == typeof(float)) {
-                int v = Registers.Get<MipsFpuRegisters>(reg);
+                int v = e.Registers.Get<MipsFpuRegisters>(reg);
                 return Unsafe.As<int, T>(ref v);
             }
             if (typeof(T) == typeof(double)) {
                 long l =
-                    ((long)Registers.Get<MipsFpuRegisters>(reg) << 32) |
-                    (uint)Registers.Get<MipsFpuRegisters>(reg + 1);
+                    ((long)e.Registers.Get<MipsFpuRegisters>(reg) << 32) |
+                    (uint)e.Registers.Get<MipsFpuRegisters>(reg + 1);
                 return Unsafe.As<long, T>(ref l);
             }
 
@@ -241,7 +264,7 @@ public partial class Monocycle {
             {
                 int bits = Unsafe.As<T, int>(ref value);
 
-                Registers.Set<MipsFpuRegisters>(reg, bits);
+                e.Registers.Set<MipsFpuRegisters>(reg, bits);
                 return;
             }
 
@@ -249,10 +272,10 @@ public partial class Monocycle {
             {
                 long bits = Unsafe.As<T, long>(ref value);
 
-                Registers.Set<MipsFpuRegisters>(
+                e.Registers.Set<MipsFpuRegisters>(
                     reg, (int)((bits >> 32) & 0xFFFF_FFFF));
 
-                Registers.Set<MipsFpuRegisters>(
+                e.Registers.Set<MipsFpuRegisters>(
                     reg + 1, (int)(bits & 0xFFFF_FFFF));
 
                 return;
