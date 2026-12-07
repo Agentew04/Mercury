@@ -97,6 +97,12 @@ public partial class Monocycle {
                 Registers.Set<MipsGprRegisters>(xori.Rt, Registers.Get<MipsGprRegisters>(xori.Rs) ^ ZeroExtend(xori.Immediate));
                 break;
             }
+            case Lui lui: {
+                if (lui.Rt != 0) {
+                    Registers.Set<MipsGprRegisters>(lui.Rt, lui.Immediate << 16);
+                }
+                break;
+            }
             case Lb lb: {
                 ulong address = (ulong)((uint)Registers.Get<MipsGprRegisters>(lb.Base) + lb.Offset);
                 ReadMemory(address, memoryBuffer[..1]);
