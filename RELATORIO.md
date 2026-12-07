@@ -1,0 +1,9 @@
+# Mini relatório do T1 de Arquitetura
+
+Implementei `JAL`, `LH`, `SH`, `LUI`, `MTHI` e `MFHI` seguindo o padrão de instruções do Mercury. Para `LH` e `SH`, aproveitei o caminho de memória de `LHU` e `SW`, incluindo o aviso de desalinhamento e as conversões que respeitam a ordem dos bytes. Em `JAL`, usei o mesmo mecanismo de salto de `J`. Como o monociclo executa a instrução seguinte antes de aplicar o salto, `JAL` guarda `PC + 8` em `$ra` para que o retorno por `JR` prossiga depois do delay slot.
+
+Na separação da FPU, mantive os registradores compartilhados porque a interface e as syscalls já dependiam desse banco. Pelo mesmo motivo, deixei `LWC1` e `SWC1` no caminho de memória da CPU, que já faz a transferência entre a RAM e os registradores. A FPU recebe por evento as instruções decodificadas que a CPU não executa. Quando `BC1T` ou `BC1F` deve saltar, o módulo devolve o deslocamento e a CPU aplica o desvio pelo caminho que já existia. Para instalar a FPU na máquina, usei o mesmo `With<TModule>()` que o builder já oferece.
+
+**Arquivos.** As seis classes novas ficam em `Mips/Instructions/`, com os casos de execução em `Monocycle.TypeI.cs`, `Monocycle.TypeJ.cs` e `Monocycle.TypeR.cs`. A extração moveu `Monocycle.TypeF.cs` para `MipsFpuModule.cs` e acrescentou `InstructionExecutionRequestEvent.cs`. A integração passou por `Monocycle.cs`, `Monocycle.Execute.cs`, `MipsMachineBuilder.cs` e, no Editor, por `ExecuteService.cs`, `RegisterViewModel.cs` e `InstructionViewModel.cs`.
+
+**Verificação.** Passaram 34 casos de codificação e decodificação, além dos testes isolados de execução das seis instruções e da integração da FPU nas duas ordens de bytes. O Editor compilou com zero erros. A suíte completa parou na compilação com cinco chamadas a `WithAnonymousOs()`, método que já faltava no builder.
