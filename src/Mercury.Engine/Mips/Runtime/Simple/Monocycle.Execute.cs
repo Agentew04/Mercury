@@ -18,14 +18,23 @@ public partial class Monocycle {
             return;
         }
 
-        if (await ExecuteTypeF(instruction)) {
-            return;
-        }
-
         if (instruction is Nop) {
             return;
         }
-        
+
+        InstructionExecutionRequestEvent request = new() {
+            Instruction = instruction,
+            Registers = Registers,
+            Word = (uint)BytesToInt32(instructionBuffer.Span)
+        };
+        await eventBus.PublishAsync(request);
+        if (request.Handled) {
+            if (request.BranchOffset is int offset) {
+                BranchTo(offset);
+            }
+            return;
+        }
+
         eventBus.Publish(new UntreatedInstructionEvent {
             Address = (ulong)Registers.Get(MipsGprRegisters.Pc),
             Word = BitConverter.ToUInt32(instructionBuffer.Span),

@@ -31,7 +31,6 @@ public sealed partial class Monocycle : ICpuModule {
     /// registers of the CPU.
     /// </summary>
     public RegisterCollection Registers { get; } = new(new MipsRegisterHelper());
-    public bool[] Flags { get; } = new bool[8];
     public bool UseBranchDelaySlot { get; set; }
     public uint ProgramEnd { get; set; }
 
@@ -143,8 +142,6 @@ public sealed partial class Monocycle : ICpuModule {
     }
     
     public event Func<SignalExceptionEventArgs, Task>? SignalException;
-
-    public event Action? OnFlagUpdate; // hackzinho. substituir quando usar sistema de mensagens
 
     public bool IsClockingFinished() {
         return Registers.Get(MipsGprRegisters.Pc) >= ProgramEnd

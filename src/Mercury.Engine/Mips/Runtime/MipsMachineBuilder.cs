@@ -18,9 +18,7 @@ public class MipsMachineBuilder : MachineBuilder {
     }
 
     public MipsMachineBuilder WithMipsMonocycle() {
-        cpu = new Monocycle();
-        Modules.Add(new Monocycle());
-        return this;
+        return WithCpu(new Monocycle()).With<MipsFpuModule>();
     }
 
     public MipsMachineBuilder WithCpu(ICpuModule cpu) {

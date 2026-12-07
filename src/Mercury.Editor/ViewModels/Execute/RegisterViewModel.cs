@@ -15,7 +15,7 @@ using Mercury.Editor.Views.ExecuteView;
 using Mercury.Engine.Common;
 using Microsoft.Extensions.Logging;
 using Mercury.Editor.Extensions;
-using Mercury.Engine.Mips.Runtime.Simple;
+using Mercury.Engine.Mips.Runtime;
 
 namespace Mercury.Editor.ViewModels.Execute;
 
@@ -40,6 +40,7 @@ public partial class RegisterViewModel : BaseViewModel<RegisterViewModel, Regist
     private IRegisterHelper registerHelper = null!;
 
     private Machine? machine;
+    private MipsFpuModule? fpu;
 
     public RegisterViewModel()
     {
@@ -50,7 +51,11 @@ public partial class RegisterViewModel : BaseViewModel<RegisterViewModel, Regist
         if (vm.machine is not null) {
             vm.machine.OnRegisterChanged -= vm.OnRegisterChange;
         }
+        if (vm.fpu is not null) {
+            vm.fpu.OnFlagUpdate -= vm.OnFlagUpdate;
+        }
         vm.machine = msg.Machine;
+        vm.fpu = msg.Machine.GetModule<MipsFpuModule>();
         vm.architectureMetadata = ArchitectureManager.GetArchitectureMetadata(msg.Machine.Architecture);
         vm.ProcessorNames = new ObservableCollection<string>(
             vm.architectureMetadata.Processors
@@ -59,10 +64,9 @@ public partial class RegisterViewModel : BaseViewModel<RegisterViewModel, Regist
         vm.registerHelper = RegisterHelperProvider.ProvideHelper(msg.Machine.Architecture);
         vm.LoadRegisters(vm.SelectedProcessorIndex);
         vm.machine.OnRegisterChanged += vm.OnRegisterChange;
-        vm.ProcessorFlags.Clear();
-        if (vm.machine.CpuModule is Monocycle mono) {
-            vm.OnFlagUpdate();
-            mono.OnFlagUpdate += vm.OnFlagUpdate;
+        vm.OnFlagUpdate();
+        if (vm.fpu is not null) {
+            vm.fpu.OnFlagUpdate += vm.OnFlagUpdate;
         }
         // vm.Logger.LogInformation("Initialized register view with {registers} and {processors}", 
         //     vm.Registers.Count, 
@@ -120,19 +124,11 @@ public partial class RegisterViewModel : BaseViewModel<RegisterViewModel, Regist
     }
 
     private void OnFlagUpdate() {
-        Monocycle? mono = (Monocycle?)machine?.CpuModule;
-        if (mono is null) {
-            return;
-        }
         ProcessorFlags.Clear();
-        Processor metadata = architectureMetadata.Processors[SelectedProcessorIndex];
-        if (metadata.Flags.Length == 0) {
-            HasFlags = false; 
-            return;
-        } 
-        HasFlags = true;
-        ProcessorFlags.AddRange(mono.Flags);
-        OnPropertyChanged(nameof(HasFlags));
+        HasFlags = fpu is not null && architectureMetadata.Processors[SelectedProcessorIndex].Flags.Length > 0;
+        if (HasFlags && fpu is not null) {
+            ProcessorFlags.AddRange(fpu.Flags);
+        }
     }
     
     private void Highlight() {
