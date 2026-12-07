@@ -97,6 +97,12 @@ public partial class Monocycle {
                 Registers.Set<MipsGprRegisters>(xori.Rt, Registers.Get<MipsGprRegisters>(xori.Rs) ^ ZeroExtend(xori.Immediate));
                 break;
             }
+            case Lui lui: {
+                if (lui.Rt != 0) {
+                    Registers.Set<MipsGprRegisters>(lui.Rt, lui.Immediate << 16);
+                }
+                break;
+            }
             case Lb lb: {
                 ulong address = (ulong)((uint)Registers.Get<MipsGprRegisters>(lb.Base) + lb.Offset);
                 ReadMemory(address, memoryBuffer[..1]);
@@ -107,6 +113,23 @@ public partial class Monocycle {
                 ulong address = (ulong)((uint)Registers.Get<MipsGprRegisters>(lbu.Base) + lbu.Offset);
                 ReadMemory(address, memoryBuffer[..1]);
                 Registers.Set<MipsGprRegisters>(lbu.Rt, memoryBuffer.Span[0]);
+                break;
+            }
+            case Lh lh: {
+                uint address = unchecked((uint)(Registers.Get<MipsGprRegisters>(lh.Base) + lh.Offset));
+                if (address % 2 != 0) {
+                    eventBus.Publish(new UnalignedMemoryAccessEvent {
+                        InstructionWord = lh.ConvertToInt(),
+                        AccessSize = 2,
+                        InstructionAddress = (ulong)Registers.Get(MipsGprRegisters.Pc),
+                        MemoryAddress = address
+                    });
+                    break;
+                }
+                ReadMemory(address, memoryBuffer[..2]);
+                if (lh.Rt != 0) {
+                    Registers.Set<MipsGprRegisters>(lh.Rt, BytesToInt16(memoryBuffer.Span[..2]));
+                }
                 break;
             }
             case Lhu lhu: {
@@ -146,6 +169,22 @@ public partial class Monocycle {
                 byte value = (byte)(Registers.Get<MipsGprRegisters>(sb.Rt) & 0xFF);
                 memoryBuffer.Span[0] = value;
                 WriteMemory(address, memoryBuffer[..1]);
+                break;
+            }
+            case Sh sh: {
+                uint address = unchecked((uint)(Registers.Get<MipsGprRegisters>(sh.Base) + sh.Offset));
+                if (address % 2 != 0) {
+                    eventBus.Publish(new UnalignedMemoryAccessEvent {
+                        InstructionWord = sh.ConvertToInt(),
+                        AccessSize = 2,
+                        InstructionAddress = (ulong)Registers.Get(MipsGprRegisters.Pc),
+                        MemoryAddress = address
+                    });
+                    break;
+                }
+                short value = unchecked((short)Registers.Get<MipsGprRegisters>(sh.Rt));
+                Int16ToBytes(value, memoryBuffer.Span[..2]);
+                WriteMemory(address, memoryBuffer[..2]);
                 break;
             }
             case Sw sw: {
