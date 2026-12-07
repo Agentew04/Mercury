@@ -51,6 +51,7 @@ public sealed partial class Monocycle : ICpuModule {
         this.eventBus = bus;
         subscriptions.Add(bus.Subscribe<ClockEvent>(async _ => await ClockAsync()));
         subscriptions.Add(bus.Subscribe<HaltEvent>(e => Halt(e.ExitCode, publish: false)));
+        subscriptions.Add(bus.Subscribe<BranchRequestEvent>(e => BranchTo(e.Offset)));
     }
 
     public void UnsubscribeFromEvents() {

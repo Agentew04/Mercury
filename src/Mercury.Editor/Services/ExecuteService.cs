@@ -87,6 +87,7 @@ public sealed class ExecuteService : BaseService<ExecuteService>, IDisposable {
             .WithMemory(memory)
             .WithMips()
             .WithCpu(cpu)
+            .WithMipsFpu()
             .WithMarsOs();
 
         // gpu
