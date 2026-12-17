@@ -7,6 +7,9 @@
              xmlns:nodify="clr-namespace:Nodify.Avalonia;assembly=Nodify.Avalonia"
              xmlns:nodes="clr-namespace:Nodify.Avalonia.Nodes;assembly=Nodify.Avalonia"
              xmlns:connections="clr-namespace:Nodify.Avalonia.Connections;assembly=Nodify.Avalonia"
+             xmlns:ctrl="clr-namespace:Mercury.Editor.Controls"
+             xmlns:loc="clr-namespace:Mercury.Editor.Localization"
+             xmlns:modelnodes="clr-namespace:Mercury.Editor.Models.Nodes"
              mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="450"
              x:Class="Mercury.Editor.Views.Design.DesignView"
              x:DataType="vm:DesignViewModel">
@@ -134,14 +137,74 @@
               ZIndex="-2"/>
         
         <!-- left -->
-        <Grid Grid.Column="0" RowDefinitions="*,Auto">
-            <StackPanel Grid.Row="1" Orientation="Horizontal"
-                        HorizontalAlignment="Center">
-                <Button Content="Verify"
-                        Command="{Binding ValidateCommand}"/>
-                <Button Content="Compile"
-                        Command="{Binding CompileCommand}"/>
+        <Grid Grid.Column="0" RowDefinitions="Auto,Auto,*,Auto">
+            <!-- design selector -->
+            <StackPanel Grid.Row="0">
+                <Label Content="{loc:DesignResources DesignSelectorLabel}"
+                       Classes="headerslim"
+                       Target="DesignSelectorComboBox"
+                       HorizontalAlignment="Stretch"/>
+                <ComboBox x:Name="DesignSelectorComboBox" HorizontalAlignment="Stretch"
+                          IsVisible="{Binding HasDesignsAvailable}"
+                          SelectedIndex="{Binding CurrentSelectedDesign}"
+                          ItemsSource="{Binding AvailableDesigns}">
+                    <ComboBox.ItemTemplate>
+                        <DataTemplate x:DataType="modelnodes:DesignMetadata">
+                            <TextBlock Text="{Binding Name}"></TextBlock>
+                        </DataTemplate>
+                    </ComboBox.ItemTemplate>
+                </ComboBox>
+                <!-- create new -->
+                <Grid ColumnDefinitions="*,Auto,Auto"
+                      IsVisible="{Binding !HasDesignsAvailable}">
+                    <TextBox Grid.Column="0"
+                             Text="{Binding NewDesignName}"
+                             PlaceholderText="{loc:DesignResources AddDesignTextboxPlaceholder}"/>
+                    <ctrl:IconButton Grid.Column="1"
+                                     IsEnabled="{Binding CanCreateDesign}"
+                                     Command="{Binding CreateNewDesignCommand}"
+                                     ToolTip.Tip="{loc:DesignResources AddDesignButtonTooltip}"
+                                     Icon="&#xE4F6;"
+                    />
+                    <ctrl:IconButton Grid.Column="2"
+                                     IsEnabled="{Binding CanCreateDesign}"
+                                     Command="{Binding CreateNewDesignCommand}"
+                                     ToolTip.Tip="{loc:DesignResources AddDesignButtonTooltip}"
+                                     Icon="&#xE3D4;"
+                                     />
+                                     <!-- Content="{loc:DesignResources AddDesignButtonText}" -->
+                    <!-- <Button Grid.Column="1" -->
+                    <!--         IsEnabled="{Binding CanCreateDesign}" -->
+                    <!--         Command="{Binding CreateNewDesignCommand}" -->
+                    <!--         Content="{loc:DesignResources AddDesignButtonText}" -->
+                    <!--         ToolTip.Tip="{loc:DesignResources AddDesignButtonTooltip}"/> -->
+                </Grid>
             </StackPanel>
+            
+            <!-- toolbar -->
+            <ctrl:Toolbar Grid.Row="1">
+                <ctrl:IconButton ToolTip.Tip="{loc:DesignResources SaveToolButton}"
+                                 Command="{Binding SaveDesignCommand}"
+                                 Icon="&#xE248;"/>
+                <ctrl:IconButton ToolTip.Tip="{loc:DesignResources VerifyToolButton}"
+                                 Command="{Binding ValidateCommand}"
+                                 Icon="&#xE182;"/>
+                <ctrl:IconButton ToolTip.Tip="{loc:DesignResources CompileToolButton}"
+                                 Command="{Binding CompileCommand}"
+                                 Icon="&#xE80E;"/>
+                <ctrl:IconButton ToolTip.Tip="{loc:DesignResources ClockToolButton}"
+                                 Command="{Binding CompileCommand}"
+                                 Icon="&#xE19E;"/>
+                
+            </ctrl:Toolbar>
+            
+            <TextBox Grid.Row="3"
+                     HorizontalAlignment="Stretch"
+                     Height="200"
+                     MinHeight="50"
+                     Text="{Binding Output}"
+                     TextWrapping="Wrap"
+                     IsReadOnly="True"/>
         </Grid>
     </Grid>
 </UserControl>

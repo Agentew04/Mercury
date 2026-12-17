@@ -1,6 +1,9 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.Linq;
+using System.Security.Cryptography;
 using System.Text;
+using Mercury.Editor.Extensions;
 using Mercury.Editor.ViewModels.Design;
 using Nodify.Avalonia.Nodes;
 
@@ -11,6 +14,8 @@ public class DesignSnapshot {
     // design based representation
     private readonly List<DesignBlock> blocks = [];
     private readonly List<Connection> connections = [];
+
+    public string Hash { get; private set; } = string.Empty;
     
     /// <summary>
     /// Convert the viewmodel representation to the canonical backend <see cref="Design"/> based
@@ -39,7 +44,7 @@ public class DesignSnapshot {
 
             bool isBarrier = node.NodeType == NodeType.Sequential;
             string sanitizedName = SanitizeName(node.Name);
-            DesignBlock block = new(sanitizedName, inputs, outputs, isBarrier, node.Code);
+            DesignBlock block = new(sanitizedName, inputs, outputs, isBarrier, node.Code, node.Location.ToVector2());
             snapshot.blocks.Add(block);
             
             // update port mapping
@@ -63,7 +68,54 @@ public class DesignSnapshot {
             snapshot.connections.Add(conn);
         }
 
+        snapshot.CalculateHash();
+
         return snapshot;
+    }
+
+    private void CalculateHash() {
+        if (!string.IsNullOrWhiteSpace(Hash)) {
+            return;
+        }
+        
+        StringBuilder sb = new();
+        IOrderedEnumerable<DesignBlock> blocksOrdered = blocks.OrderBy(x => x.Name, StringComparer.Ordinal);
+        foreach (DesignBlock block in blocksOrdered) {
+            sb.Append('b');
+            sb.Append(block.Name);
+            sb.Append(block.IsBarrier ? '1' : '0');
+            sb.Append('i');
+            foreach (IoItem input in block.Inputs) {
+                sb.Append(input.Name);
+                sb.Append(input.Signed ? '1' : '0');
+                sb.Append(input.Size);
+            }
+            sb.Append('o');
+            foreach (IoItem output in block.Outputs) {
+                sb.Append(output.Name);
+                sb.Append(output.Signed ? '1' : '0');
+                sb.Append(output.Size);
+            }
+            sb.Append('s');
+            sb.AppendLine(block.Source);
+        }
+
+        IOrderedEnumerable<Connection> connectionsOrdered =
+            connections.OrderBy(x => x.Start.Name + x.StartOutputIndex + x.End.Name + x.EndInputIndex, StringComparer.Ordinal);
+        foreach (Connection conn in connectionsOrdered) {
+            sb.Append("cs");
+            sb.Append(conn.Start.Name);
+            sb.Append(conn.StartOutputIndex);
+            sb.Append("ce");
+            sb.Append(conn.End.Name);
+            sb.Append(conn.EndInputIndex);
+            sb.AppendLine();
+        }
+
+        byte[] strBytes = Encoding.UTF8.GetBytes(sb.ToString());
+        Span<byte> hashBytes = stackalloc byte[SHA256.HashSizeInBytes];
+        SHA256.HashData(strBytes, hashBytes);
+        Hash = Convert.ToHexString(hashBytes);
     }
 
     private static string SanitizeName(string name) {

@@ -23,7 +23,7 @@ public class ProjectFile {
     /// <summary>
     /// The latest version available for project files. 
     /// </summary>
-    public const int LatestProjectVersion = 3;
+    public const int LatestProjectVersion = 4;
     
     /// <summary>
     /// The project version that this file is using. If
@@ -48,6 +48,13 @@ public class ProjectFile {
     /// </summary>
     [XmlIgnore]
     public PathObject ProjectDirectory => ProjectPath.Path();
+    
+    /// <summary>
+    /// A timestamp of when the project was last accessed.
+    /// Not serialized because is saved on the settings file.
+    /// </summary>
+    [XmlIgnore]
+    public DateTime LastAccessed { get; set; }
 
     #endregion
 
@@ -102,27 +109,23 @@ public class ProjectFile {
     /// <remarks>Relative to <see cref="SourceDirectory"/></remarks>
     [XmlElement("EntryFile")]
     public PathObject EntryFile { get; set; } = "main.asm".ToFilePath();
-    
-    /// <summary>
-    /// A timestamp of when the project was last accessed.
-    /// Not serialized because is saved on the settings file.
-    /// </summary>
-    [XmlIgnore]
-    public DateTime LastAccessed { get; set; }
 
     /// <summary>
     /// The folder where the binaries will be placed. Relative
     /// to <see cref="ProjectDirectory"/>
     /// </summary>
     [XmlElement("OutputPath")]
-    public PathObject OutputPath { get; set; } = "bin/".ToDirectoryPath();
+    public PathObject OutputDirectory { get; set; }
     
     /// <summary>
     /// The name of the generated binary file.
     /// </summary>
-    /// <remarks>This is relative to <see cref="OutputPath"/>!</remarks>
+    /// <remarks>This is relative to <see cref="OutputDirectory"/>!</remarks>
     [XmlElement("OutputFile")]
-    public PathObject OutputFile { get; set; } = "output.bin".ToFilePath();
+    public PathObject OutputFile { get; set; }
+
+    [XmlElement("DesignsDirectory")] 
+    public PathObject DesignsDirectory { get; set; }
     
     #endregion
 

@@ -1,0 +1,75 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+
+<root>
+    <xsd:schema id="root" xmlns="" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata">
+        <xsd:element name="root" msdata:IsDataSet="true">
+            
+        </xsd:element>
+    </xsd:schema>
+    <resheader name="resmimetype">
+        <value>text/microsoft-resx</value>
+    </resheader>
+    <resheader name="version">
+        <value>1.3</value>
+    </resheader>
+    <resheader name="reader">
+        <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=2.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+    </resheader>
+    <resheader name="writer">
+        <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=2.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+    </resheader>
+    <data name="VerifyToolButton" xml:space="preserve">
+        <value>Verify</value>
+    </data>
+    <data name="CompileToolButton" xml:space="preserve">
+        <value>Compile</value>
+    </data>
+    <data name="SaveToolButton" xml:space="preserve">
+        <value>Save</value>
+    </data>
+    <data name="DesignSelectorLabel" xml:space="preserve">
+        <value>Designs</value>
+    </data>
+    <data name="ClockToolButton" xml:space="preserve">
+        <value>Clock Design</value>
+    </data>
+    <data name="ErrorMultiDrivenInput" xml:space="preserve">
+        <value>A node input is being driven by two connections at the same time: input {0}, outputs {1}.</value>
+    </data>
+    <data name="ErrorIncompatibleSizesConnection" xml:space="preserve">
+        <value>There is a connection between two nodes with incompatible sizes: start {0}, end {1}. </value>
+    </data>
+    <data name="ErrorDuplicateBlockName" xml:space="preserve">
+        <value>There are more than one block with the same name: {0}.</value>
+    </data>
+    <data name="ErrorDuplicateInputName" xml:space="preserve">
+        <value>There are more than one input with the same name on the same block: block {0}, input {1}.</value>
+    </data>
+    <data name="ErrorDuplicateOutputName" xml:space="preserve">
+        <value>There are more than one output with the same name in the same block: block {0}, output {1}.</value>
+    </data>
+    <data name="ErrorInvalidBlockName" xml:space="preserve">
+        <value>There is a block with an invalid name: block {0}.</value>
+    </data>
+    <data name="ErrorInvalidInputName" xml:space="preserve">
+        <value>There is an input with an invalid name: block {0}, input {1}.</value>
+    </data>
+    <data name="ErrorInvalidOutputName" xml:space="preserve">
+        <value>There is an output with an invalid name: block {0}, output {1}.</value>
+    </data>
+    <data name="OutputVerificationCompleteErrors" xml:space="preserve">
+        <value>Verification completed with {0} errors:</value>
+    </data>
+    <data name="OutputVerificationComplete" xml:space="preserve">
+        <value>Verification completed with no errors.</value>
+    </data>
+    <data name="AddDesignButtonText" xml:space="preserve">
+        <value>Add</value>
+    </data>
+    <data name="AddDesignButtonTooltip" xml:space="preserve">
+        <value>Add new empty design to the project</value>
+    </data>
+    <data name="AddDesignTextboxPlaceholder" xml:space="preserve">
+        <value>main</value>
+    </data>
+</root>

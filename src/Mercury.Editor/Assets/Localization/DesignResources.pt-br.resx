@@ -1,0 +1,68 @@
+﻿<root>
+    <resheader name="resmimetype">
+        <value>text/microsoft-resx</value>
+    </resheader>
+    <resheader name="version">
+        <value>1.3</value>
+    </resheader>
+    <resheader name="reader">
+        <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=2.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+    </resheader>
+    <resheader name="writer">
+        <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=2.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+    </resheader>
+    <data name="VerifyToolButton" xml:space="preserve">
+        <value>Verificar</value>
+    </data>
+    <data name="CompileToolButton" xml:space="preserve">
+        <value>Compilar</value>
+    </data>
+    <data name="SaveToolButton" xml:space="preserve">
+        <value>Salvar</value>
+    </data>
+    <data name="DesignSelectorLabel" xml:space="preserve">
+        <value>Projetos</value>
+    </data>
+    <data name="ClockToolButton" xml:space="preserve">
+        <value>Avançar clock</value>
+    </data>
+    <data name="ErrorMultiDrivenInput" xml:space="preserve">
+        <value>A entrada de um nó está recebendo valor de duas conexões simultaneamente: entrada {0}, saídas {1}.</value>
+    </data>
+    <data name="OutputVerificationCompleteErrors" xml:space="preserve">
+        <value>Verificação concluída com {0} erros.</value>
+    </data>
+    <data name="OutputVerificationComplete" xml:space="preserve">
+        <value>Verificação concluída sem erros.</value>
+    </data>
+    <data name="ErrorIncompatibleSizesConnection" xml:space="preserve">
+        <value>Há uma conexão entre nós com tamanhos incompatíveis: início {0}, fim {1}.</value>
+    </data>
+    <data name="ErrorDuplicateBlockName" xml:space="preserve">
+        <value>Há mais de um bloco com o mesmo nome: {0}.</value>
+    </data>
+    <data name="ErrorDuplicateInputName" xml:space="preserve">
+        <value>Há mais de uma entrada com o mesmo nome no mesmo bloco: bloco {0}, entrada {1}.</value>
+    </data>
+    <data name="ErrorDuplicateOutputName" xml:space="preserve">
+        <value>Há mais de uma saída com o mesmo nome no mesmo bloco: bloco {0}, saída {1}.</value>
+    </data>
+    <data name="ErrorInvalidBlockName" xml:space="preserve">
+        <value>Há um bloco com um nome inválido: bloco {0}.</value>
+    </data>
+    <data name="ErrorInvalidInputName" xml:space="preserve">
+        <value>Há uma entrada com um nome inválido: bloco {0}, entrada {1}.</value>
+    </data>
+    <data name="ErrorInvalidOutputName" xml:space="preserve">
+        <value>Há uma saída com um nome inválido: bloco {0}, saída {1}.</value>
+    </data>
+    <data name="AddDesignButtonText" xml:space="preserve">
+        <value>Adicionar</value>
+    </data>
+    <data name="AddDesignButtonTooltip" xml:space="preserve">
+        <value>Adicionar um novo design vazio para o projeto</value>
+    </data>
+    <data name="AddDesignTextboxPlaceholder" xml:space="preserve">
+        <value>principal</value>
+    </data>
+</root>

@@ -389,6 +389,9 @@ public readonly struct PathObject : IXmlSerializable, IEquatable<PathObject> {
     /// <summary>
     /// Creates a file or folder in the specified place.
     /// </summary>
+    /// <remarks>
+    /// If the file or folder already exists, doesn't do anything.
+    /// </remarks>
     public void Create() {
         if (IsFile) {
             if (!Exists()) {
@@ -397,10 +400,6 @@ public readonly struct PathObject : IXmlSerializable, IEquatable<PathObject> {
         }
         else {
             Directory.CreateDirectory(ToString());
-        }
-
-        foreach (var file in this) {
-            
         }
     }
 

@@ -6,24 +6,42 @@ using System.Collections.Immutable;
 namespace Mercury.Generators;
 
 /// <summary>
+/// Extensions for <see cref="EquatableArray{T}"/>.
+/// </summary>
+internal static class EquatableArray
+{
+    /// <summary>
+    /// Creates an <see cref="EquatableArray{T}"/> instance from a given <see cref="ImmutableArray{T}"/>.
+    /// </summary>
+    /// <typeparam name="T">The type of items in the input array.</typeparam>
+    /// <param name="array">The input <see cref="ImmutableArray{T}"/> instance.</param>
+    /// <returns>An <see cref="EquatableArray{T}"/> instance from a given <see cref="ImmutableArray{T}"/>.</returns>
+    public static EquatableArray<T> AsEquatableArray<T>(this ImmutableArray<T> array)
+        where T : IEquatable<T>
+    {
+        return new(array);
+    }
+}
+
+/// <summary>
 /// An immutable, equatable array. This is equivalent to <see cref="Array"/> but with value equality support.
 /// </summary>
 /// <typeparam name="T">The type of values in the array.</typeparam>
 internal readonly struct EquatableArray<T> : IEquatable<EquatableArray<T>>, IEnumerable<T>
     where T : IEquatable<T>
 {
-    public static readonly EquatableArray<T> Empty = new(Array.Empty<T>());
+    public static readonly EquatableArray<T> Empty = [];
 
     /// <summary>
     /// The underlying <typeparamref name="T"/> array.
     /// </summary>
-    private readonly T[]? _array;
+    private readonly ImmutableArray<T> _array;
 
     /// <summary>
     /// Creates a new <see cref="EquatableArray{T}"/> instance.
     /// </summary>
     /// <param name="array">The input <see cref="ImmutableArray"/> to wrap.</param>
-    public EquatableArray(T[] array)
+    public EquatableArray(ImmutableArray<T> array)
     {
         _array = array;
     }
@@ -43,14 +61,9 @@ internal readonly struct EquatableArray<T> : IEquatable<EquatableArray<T>>, IEnu
     /// <sinheritdoc/>
     public override int GetHashCode()
     {
-        if (_array is not T[] array)
-        {
-            return 0;
-        }
-
         HashCode hashCode = default;
 
-        foreach (T item in array)
+        foreach (T item in _array)
         {
             hashCode.Add(item);
         }
@@ -70,21 +83,21 @@ internal readonly struct EquatableArray<T> : IEquatable<EquatableArray<T>>, IEnu
     /// <summary>
     /// Gets the underlying array if there is one
     /// </summary>
-    public T[]? GetArray() => _array;
+    public ImmutableArray<T> GetArray() => _array;
 
     /// <sinheritdoc/>
     IEnumerator<T> IEnumerable<T>.GetEnumerator()
     {
-        return ((IEnumerable<T>)(_array ?? Array.Empty<T>())).GetEnumerator();
+        return ((IEnumerable<T>)(_array)).GetEnumerator();
     }    
     
     /// <sinheritdoc/>
     IEnumerator IEnumerable.GetEnumerator()
     {
-        return ((IEnumerable<T>)(_array ?? Array.Empty<T>())).GetEnumerator();
+        return ((IEnumerable<T>)(_array)).GetEnumerator();
     }
 
-    public int Count => _array?.Length ?? 0;
+    public int Count => _array.Length;
 
     /// <summary>
     /// Checks whether two <see cref="EquatableArray{T}"/> values are the same.
@@ -108,5 +121,9 @@ internal readonly struct EquatableArray<T> : IEquatable<EquatableArray<T>>, IEnu
         return !left.Equals(right);
     }
 
-    public T this[int i] => _array![i];
+    public T this[int i] => _array[i];
+    
+    public static implicit operator EquatableArray<T>(ImmutableArray<T> array) {
+        return new EquatableArray<T>(array);
+    }
 }

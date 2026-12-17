@@ -123,7 +123,7 @@ public class ProjectService : BaseService<ProjectService> {
         
         WriteProject(templateProject);
 
-        Directory.CreateDirectory((templateProject.ProjectDirectory + templateProject.OutputPath).ToString());
+        Directory.CreateDirectory((templateProject.ProjectDirectory + templateProject.OutputDirectory).ToString());
 
         SetRecentAccess(templateProject);
         await settingsService.SaveSettings();
@@ -156,7 +156,8 @@ public class ProjectService : BaseService<ProjectService> {
             ProjectPath = path.ToFilePath(),
             EntryFile = "main.asm".ToFilePath(),
             SourceDirectory = "src/".ToDirectoryPath(),
-            OutputPath = "bin/".ToDirectoryPath(),
+            OutputDirectory = "bin/".ToDirectoryPath(),
+            DesignsDirectory = "designs/".ToDirectoryPath(),
             OutputFile = $"{name}.elf".ToFilePath(),
             OperatingSystem = os,
             OperatingSystemName = os.Name,
@@ -169,12 +170,15 @@ public class ProjectService : BaseService<ProjectService> {
         WriteProject(project);
         // create folder structure
         string srcDir = project.ProjectDirectory.Append(project.SourceDirectory).ToString();
-        string binDir = project.ProjectDirectory.Append(project.OutputPath).ToString();
+        string binDir = project.ProjectDirectory.Append(project.OutputDirectory).ToString();
+        string designsDir = project.ProjectDirectory.Append(project.DesignsDirectory).ToString();
         string entryFile = project.ProjectDirectory.Append(project.SourceDirectory).Append(project.EntryFile).ToString();
         Logger.LogInformation("Creating directory: {dir}", srcDir);
         Directory.CreateDirectory(srcDir);
         Logger.LogInformation("Creating directory: {dir}", binDir);
         Directory.CreateDirectory(binDir);
+        Logger.LogInformation("Creating directory: {dir}", designsDir);
+        Directory.CreateDirectory(designsDir);
         Logger.LogInformation("Creating file: {file}", entryFile);
         await File.WriteAllTextAsync(entryFile, "");
         SetRecentAccess(project);
@@ -224,8 +228,8 @@ public class ProjectService : BaseService<ProjectService> {
         }
         
         if(projectFile.ProjectVersion == 1) {
-            projectFile.OutputPath = "bin/".ToDirectoryPath();
-            projectFile.OutputFile = "main.exe".ToFilePath();
+            projectFile.OutputDirectory = "bin/".ToDirectoryPath();
+            projectFile.OutputFile = "main.elf".ToFilePath();
             projectFile.ProjectVersion = 2;
             Logger.LogInformation("Projeto atualizado para versao 2");
         }
@@ -233,6 +237,11 @@ public class ProjectService : BaseService<ProjectService> {
         if (projectFile.ProjectVersion == 2) {
             projectFile.SourceDirectory = "src/".ToDirectoryPath();
             Logger.LogInformation("Projeto atualizado para versao 3");
+        }
+
+        if (projectFile.ProjectVersion == 3) {
+            projectFile.DesignsDirectory = "designs/".ToDirectoryPath();
+            Logger.LogInformation("Projeto atualizado para versao 4");
         }
         // preencher com novas versoes quando houver
         return true;

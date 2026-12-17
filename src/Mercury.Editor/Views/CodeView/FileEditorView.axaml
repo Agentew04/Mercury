@@ -5,6 +5,7 @@
              xmlns:localization="clr-namespace:Mercury.Editor.Localization"
              xmlns:avaloniaEdit="clr-namespace:AvaloniaEdit;assembly=AvaloniaEdit"
              xmlns:code="clr-namespace:Mercury.Editor.ViewModels.Code"
+             xmlns:ctrl="clr-namespace:Mercury.Editor.Controls"
              mc:Ignorable="d" d:DesignWidth="300" d:DesignHeight="200"
              x:Class="Mercury.Editor.Views.CodeView.FileEditorView"
              x:DataType="code:FileEditorViewModel"
@@ -16,27 +17,22 @@
     <Border BorderBrush="Black" BorderThickness="1" CornerRadius="0">
         <Grid RowDefinitions="Auto,Auto,*">
             <!-- toolbar -->
-            <StackPanel Grid.Row="0" Orientation="Horizontal" Margin="5,3" Spacing="5">
-                <Button Padding="5" ToolTip.Tip="{localization:FileEditorResources SaveButtonTooltip}"
-                        Command="{Binding SaveProjectCommand}"
-                        HotKey="Ctrl+S">
-                    <TextBlock FontFamily="{StaticResource PhosphorFont}"
-                               Text="&#xE248;" Margin="0"></TextBlock>
-                </Button>
+            <ctrl:Toolbar Grid.Row="0">
+                <!-- save -->
+                <ctrl:IconButton ToolTip.Tip="{localization:FileEditorResources SaveButtonTooltip}"
+                                 Command="{Binding SaveProjectCommand}"
+                                 HotKey="Ctrl+S"
+                                 Icon="&#xE248;"/>
                 <!-- build -->
-                <Button Padding="5" ToolTip.Tip="{localization:FileEditorResources BuildButtonTooltip}"
-                        Command="{Binding BuildProjectCommand}">
-                    <TextBlock FontFamily="{StaticResource PhosphorFont}"
-                               Text="&#xE80E;" Margin="0"></TextBlock>
-                </Button>
+                <ctrl:IconButton ToolTip.Tip="{localization:FileEditorResources BuildButtonTooltip}"
+                                 Command="{Binding BuildProjectCommand}"
+                                 Icon="&#xE80E;"/>
                 <!-- run -->
-                <Button Padding="5" ToolTip.Tip="{localization:FileEditorResources RunButtonTooltip}"
-                        Command="{Binding RunProjectCommand}"
-                        IsEnabled="{Binding CanRunProject}">
-                    <TextBlock FontFamily="{StaticResource PhosphorFont}"
-                               Text="&#xE3D0;" Margin="0"></TextBlock>
-                </Button>
-            </StackPanel>
+                <ctrl:IconButton ToolTip.Tip="{localization:FileEditorResources RunButtonTooltip}"
+                                 Command="{Binding RunProjectCommand}"
+                                 IsEnabled="{Binding CanRunProject}"
+                                 Icon="&#xE3D0;"/>
+            </ctrl:Toolbar>
             
             <TabStrip Grid.Row="1" Height="30"
                       SelectedIndex="{Binding SelectedTabIndex, Mode=TwoWay}"

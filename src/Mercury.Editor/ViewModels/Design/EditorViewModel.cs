@@ -7,6 +7,7 @@ using Avalonia.Controls;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Mercury.Editor.Extensions;
+using Mercury.Editor.Generators;
 using Mercury.Editor.Models.Nodes.DesignTime;
 using Mercury.Editor.Utils;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
@@ -20,11 +21,10 @@ public partial class EditorViewModel : ObservableObject {
     public ObservableCollection<ConnectionViewModel> Connections { get; set; } = [];
     public PendingConnectionViewModel PendingConnection { get; }
 
-    [ObservableProperty]
-    private ObservableCollectionEx<ConnectionViewModel> selectedConnections = [];
-
-    [ObservableProperty]
-    private ObservableCollectionEx<NodeViewModel> selectedNodes = [];
+    [ObservablePropertyCollection]
+    public partial ObservableCollectionEx<ConnectionViewModel> SelectedConnections { get; set; } = [];
+    [ObservablePropertyCollection]
+    public partial ObservableCollectionEx<NodeViewModel> SelectedNodes { get; set; } = [];
 
     private readonly ILogger<EditorViewModel> logger;
     private Dictionary<ConnectorViewModel, NodeViewModel> connectorToNode = [];
@@ -154,7 +154,7 @@ public partial class EditorViewModel : ObservableObject {
         }
     }
 
-     /// <summary>
+    /// <summary>
     /// Creates a <b>mutable</b> snapshot of the current design.
     /// </summary>
     /// <remarks>

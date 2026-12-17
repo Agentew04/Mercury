@@ -4,6 +4,7 @@ using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using System.Reflection;
+using System.Runtime.Loader;
 using System.Text;
 using System.Text.RegularExpressions;
 using Mercury.Editor.Models.Nodes.DesignTime;
@@ -52,7 +53,6 @@ public partial class DotnetNodeCompiler : BaseService<DotnetNodeCompiler>, INode
         using MemoryStream ms = new();
         EmitResult result = compilation.Emit(ms);
         
-        // Logger.LogError("FullSource: {Src}", string.Join("\n", trees.Select(x => x.GetText())));
         if (!result.Success) {
             foreach (Microsoft.CodeAnalysis.Diagnostic diag in result.Diagnostics) {
                 Logger.LogError("{Location}: {Id}: {Message}", diag.Location, diag.Id, diag.GetMessage());
@@ -65,8 +65,13 @@ public partial class DotnetNodeCompiler : BaseService<DotnetNodeCompiler>, INode
         BlockLoadContext ctx = new(Assembly.GetExecutingAssembly().Location);
         Assembly asm = ctx.LoadFromStream(ms);
         ms.Seek(0, SeekOrigin.Begin);
-        File.WriteAllBytes("./generated.dll", ms.ToArray());
-        Logger.LogInformation("Compiled design successfully. Saved to './generated.dll'");
+        Logger.LogInformation("Compiled design successfully");
+        #if DEBUG
+        File.WriteAllBytes("./generated_design.dll", ms.ToArray());
+        Logger.LogInformation("Debug copy saved to './generated.dll'");
+        File.WriteAllText("./generated_design_source.txt", genCode.ToString());
+        File.WriteAllText("./generated_design_tree.txt", string.Join("\n", trees.Select(x => x.GetText())));
+        #endif
 
         ctx.Unloading += ctx => Console.WriteLine("Unloading assembly: " + compilation.AssemblyName);
         DotnetCompiledDesign compiledDesign = new(design, asm, ctx);
@@ -256,22 +261,21 @@ public partial class DotnetNodeCompiler : BaseService<DotnetNodeCompiler>, INode
 
         // size and signedness compatibility
         foreach (Connection conn in design.Connections) {
-            var start = conn.Start.Outputs[conn.StartOutputIndex];
-            var end = conn.End.Inputs[conn.EndInputIndex];
+            IoItem start = conn.Start.Outputs[conn.StartOutputIndex];
+            IoItem end = conn.End.Inputs[conn.EndInputIndex];
             if (start.Signed != end.Signed || start.Size != end.Size) {
-                diags.Add(new Diagnostic(DiagnosticType.ConnectionBetweenTwoSizes, null, [start, end], [conn]));
+                diags.Add(new ConnectionBetweenTwoSizesDiagnostic(conn));
             }
         }
 
         // max 1 input for each output
         foreach (var block in design.Blocks) {
             foreach (IoItem input in block.Inputs) {
-                List<Connection> conns = design.Connections
+                Connection[] conns = design.Connections
                     .Where(c => c.End == block && c.EndInputIndex == block.Inputs.IndexOf(input))
-                    .ToList();
-                if (conns.Count > 1) {
-                    diags.Add(new Diagnostic(DiagnosticType.MultiDrivenInput, null,
-                        [input, .. conns.Select(x => x.Start.Outputs[x.StartOutputIndex])], [.. conns]));
+                    .ToArray();
+                if (conns.Length > 1) {
+                    diags.Add(new MultiDrivenInputDiagnostic(block, input, conns));
                 }
             }
         }
@@ -280,8 +284,8 @@ public partial class DotnetNodeCompiler : BaseService<DotnetNodeCompiler>, INode
         if (design.Blocks.Select(b => b.Name).Distinct().Count() != design.Blocks.Count) {
             foreach (DesignBlock block in design.Blocks) {
                 string name = block.Name;
-                IEnumerable<DesignBlock> blocks = design.Blocks.Where(x => x != block && x.Name == name);
-                diags.Add(new Diagnostic(DiagnosticType.DuplicatedBlockName, [block, .. blocks], null, null));
+                DesignBlock[] blocks = design.Blocks.Where(x => x.Name == name).ToArray();
+                diags.Add(new DuplicatedBlockNameDiagnostic(blocks));
             }
         }
 
@@ -291,8 +295,8 @@ public partial class DotnetNodeCompiler : BaseService<DotnetNodeCompiler>, INode
             if (block.Inputs.Select(i => i.Name).Distinct().Count() != block.Inputs.Count) {
                 foreach (IoItem input in block.Inputs) {
                     string name = input.Name;
-                    IEnumerable<IoItem> inputs = block.Inputs.Where(x => x != input && x.Name == name);
-                    diags.Add(new Diagnostic(DiagnosticType.DuplicateInputName, null, [input, .. inputs], null));
+                    IoItem[] inputs = block.Inputs.Where(x => x.Name == name).ToArray();
+                    diags.Add(new DuplicatedInputNameDiagnostic(block, inputs));
                 }
             }
 
@@ -300,8 +304,8 @@ public partial class DotnetNodeCompiler : BaseService<DotnetNodeCompiler>, INode
             if (block.Outputs.Select(i => i.Name).Distinct().Count() != block.Outputs.Count) {
                 foreach (IoItem output in block.Outputs) {
                     string name = output.Name;
-                    IEnumerable<IoItem> outputs = block.Outputs.Where(x => x != output && x.Name == name);
-                    diags.Add(new Diagnostic(DiagnosticType.DuplicateOutputName, null, [output, .. outputs], null));
+                    IoItem[] outputs = block.Outputs.Where(x => x.Name == name).ToArray();
+                    diags.Add(new DuplicatedOutputNameDiagnostic(block, outputs));
                 }
             }
         }
@@ -310,7 +314,7 @@ public partial class DotnetNodeCompiler : BaseService<DotnetNodeCompiler>, INode
         foreach (DesignBlock block in design.Blocks) {
             Regex regex = IdRegex();
             if (!regex.IsMatch(block.Name)) {
-                diags.Add(new Diagnostic(DiagnosticType.InvalidBlockName, [block], null, null));
+                diags.Add(new InvalidBlockNameDiagnostic(block));
             }
 
             if (block.Inputs.Any(input => !regex.IsMatch(input.Name))) {
@@ -319,7 +323,7 @@ public partial class DotnetNodeCompiler : BaseService<DotnetNodeCompiler>, INode
                         continue;
                     }
 
-                    diags.Add(new Diagnostic(DiagnosticType.InvalidInputName, null, [input], null));
+                    diags.Add(new InvalidInputNameDiagnostic(block, input));
                 }
             }
 
@@ -329,7 +333,7 @@ public partial class DotnetNodeCompiler : BaseService<DotnetNodeCompiler>, INode
                         continue;
                     }
 
-                    diags.Add(new Diagnostic(DiagnosticType.InvalidOutputName, null, [output], null));
+                    diags.Add(new InvalidOutputNameDiagnostic(block, output));
                 }
             }
         }
@@ -338,22 +342,13 @@ public partial class DotnetNodeCompiler : BaseService<DotnetNodeCompiler>, INode
     }
 
     private static string GetPortType(IoItem item) {
-        switch (item.Size) {
-            case <= 8:
-                return item.Signed ? "sbyte" : "byte";
-                break;
-            case <= 16:
-                return item.Signed ? "short" : "ushort";
-                break;
-            case <= 32:
-                return item.Signed ? "int" : "uint";
-                break;
-            case <= 64:
-                return item.Signed ? "long" : "ulong";
-                break;
-            default:
-                throw new Exception("Input size too large");
-        }
+        return item.Size switch {
+            <= 8 => item.Signed ? "sbyte" : "byte",
+            <= 16 => item.Signed ? "short" : "ushort",
+            <= 32 => item.Signed ? "int" : "uint",
+            <= 64 => item.Signed ? "long" : "ulong",
+            _ => throw new Exception("Input size too large")
+        };
     }
 
     [GeneratedRegex("^[_A-Za-z][_A-Za-z0-9]*$")]
@@ -362,16 +357,8 @@ public partial class DotnetNodeCompiler : BaseService<DotnetNodeCompiler>, INode
     private class CastSyntaxRewriter : CSharpSyntaxRewriter {
         public readonly Dictionary<string, string> OutputTypes;
 
-        struct Input {
-            public sbyte Input_1;
-        }
-
-        private Input input;
-        
         public CastSyntaxRewriter(Dictionary<string, string> outputTypes) {
             OutputTypes = outputTypes;
-
-            input.Input_1 = 5;
         }
 
         public override SyntaxNode? VisitMethodDeclaration(MethodDeclarationSyntax node) {

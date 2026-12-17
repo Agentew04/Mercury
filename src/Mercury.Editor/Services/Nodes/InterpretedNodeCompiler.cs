@@ -94,18 +94,18 @@ public partial class InterpretedNodeCompiler : INodeCompiler {
             var start = conn.Start.Outputs[conn.StartOutputIndex];
             var end = conn.End.Inputs[conn.EndInputIndex];
             if (start.Signed != end.Signed || start.Size != end.Size) {
-                diags.Add(new Diagnostic(DiagnosticType.ConnectionBetweenTwoSizes, null, [start, end], [ conn ]));
+                diags.Add(new ConnectionBetweenTwoSizesDiagnostic(conn));
             }
         }
 
         // max 1 input for each output
         foreach (var block in design.Blocks) {
             foreach (IoItem input in block.Inputs) {
-                List<Connection> conns = design.Connections
+                Connection[] conns = design.Connections
                     .Where(c => c.End == block && c.EndInputIndex == block.Inputs.IndexOf(input))
-                    .ToList();
-                if (conns.Count > 1) {
-                    diags.Add(new Diagnostic(DiagnosticType.MultiDrivenInput, null, [input, ..conns.Select(x => x.Start.Outputs[x.StartOutputIndex])], [..conns]));
+                    .ToArray();
+                if (conns.Length > 1) {
+                    diags.Add(new MultiDrivenInputDiagnostic(block, input, conns));
                 }
             }
         }
@@ -114,8 +114,8 @@ public partial class InterpretedNodeCompiler : INodeCompiler {
         if (design.Blocks.Select(b => b.Name).Distinct().Count() != design.Blocks.Count) {
             foreach (DesignBlock block in design.Blocks) {
                 string name = block.Name;
-                IEnumerable<DesignBlock> blocks = design.Blocks.Where(x => x != block && x.Name == name);
-                diags.Add(new Diagnostic(DiagnosticType.DuplicatedBlockName, [block,..blocks], null, null));
+                DesignBlock[] blocks = design.Blocks.Where(x => x.Name == name).ToArray();
+                diags.Add(new DuplicatedBlockNameDiagnostic(blocks));
             }
         }
         
@@ -125,16 +125,16 @@ public partial class InterpretedNodeCompiler : INodeCompiler {
             if (block.Inputs.Select(i => i.Name).Distinct().Count() != block.Inputs.Count) {
                 foreach (IoItem input in block.Inputs) {
                     string name = input.Name;
-                    IEnumerable<IoItem> inputs = block.Inputs.Where(x => x != input && x.Name == name);
-                    diags.Add(new Diagnostic(DiagnosticType.DuplicateInputName, null, [input, ..inputs], null));
+                    IoItem[] inputs = block.Inputs.Where(x => x.Name == name).ToArray();
+                    diags.Add(new DuplicatedInputNameDiagnostic(block, inputs));
                 }
             }
             // outputs
             if (block.Outputs.Select(i => i.Name).Distinct().Count() != block.Outputs.Count) {
                 foreach (IoItem output in block.Outputs) {
                     string name = output.Name;
-                    IEnumerable<IoItem> outputs = block.Outputs.Where(x => x != output && x.Name == name);
-                    diags.Add(new Diagnostic(DiagnosticType.DuplicateOutputName, null, [ output, ..outputs ], null));
+                    IoItem[] outputs = block.Outputs.Where(x => x.Name == name).ToArray();
+                    diags.Add(new DuplicatedOutputNameDiagnostic(block, outputs));
                 }
             }
         }
@@ -143,14 +143,14 @@ public partial class InterpretedNodeCompiler : INodeCompiler {
         foreach (DesignBlock block in design.Blocks) {
             Regex regex = IdRegex();
             if (!regex.IsMatch(block.Name)) {
-                diags.Add(new Diagnostic(DiagnosticType.InvalidBlockName, [ block ] , null, null));
+                diags.Add(new InvalidBlockNameDiagnostic(block));
             }
             if (block.Inputs.Any(input => !regex.IsMatch(input.Name))) {
                 foreach (IoItem input in block.Inputs) {
                     if (regex.IsMatch(input.Name)) {
                         continue;
                     }
-                    diags.Add(new Diagnostic(DiagnosticType.InvalidInputName, null, [ input ], null));
+                    diags.Add(new InvalidInputNameDiagnostic(block, input));
                 }
             }
             if (block.Outputs.Any(output => !regex.IsMatch(output.Name))) {
@@ -158,7 +158,7 @@ public partial class InterpretedNodeCompiler : INodeCompiler {
                     if (regex.IsMatch(output.Name)) {
                         continue;
                     }
-                    diags.Add(new Diagnostic(DiagnosticType.InvalidOutputName, null, [ output ], null));
+                    diags.Add(new InvalidOutputNameDiagnostic(block, output));
                 }
             }
         }

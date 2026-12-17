@@ -70,13 +70,13 @@ public sealed class SettingsService : BaseService<SettingsService>, IDisposable 
 
     public async Task SaveSettings() {
         // parallel serialization
-        await using Stream sPref = File.OpenWrite(PreferencesPath.ToString());
+        await using Stream sPref = File.OpenWrite(PreferencesPath);
         Task prefTask = JsonSerializer.SerializeAsync(sPref, Preferences, SettingsSerializerContext.Default.UserPreferences);
-        await using Stream sStd = File.OpenWrite(StdLibSettingsPath.ToString());
+        await using Stream sStd = File.OpenWrite(StdLibSettingsPath);
         Task stdTask = JsonSerializer.SerializeAsync(sStd, StdLibSettings, SettingsSerializerContext.Default.StandardLibrarySettings);
-        await using Stream sGuide = File.OpenWrite(GuideSettingsPath.ToString());
+        await using Stream sGuide = File.OpenWrite(GuideSettingsPath);
         Task guideTask = JsonSerializer.SerializeAsync(sGuide, GuideSettings, SettingsSerializerContext.Default.GuideSettings);
-        await using Stream sTemplate = File.OpenWrite(TemplateSettingsPath.ToString());
+        await using Stream sTemplate = File.OpenWrite(TemplateSettingsPath);
         Task templateTask = JsonSerializer.SerializeAsync(sTemplate, TemplateSettings, SettingsSerializerContext.Default.TemplateSettings);
 
         await Task.WhenAll(prefTask, stdTask, guideTask, templateTask);
@@ -90,13 +90,13 @@ public sealed class SettingsService : BaseService<SettingsService>, IDisposable 
         LoadError.Reset();
         
         // parallel async loading
-        Task<(UserPreferences, bool)> prefTask = Deserialize(PreferencesPath.ToString(), SettingsSerializerContext.Default.UserPreferences,
+        Task<(UserPreferences, bool)> prefTask = Deserialize(PreferencesPath, SettingsSerializerContext.Default.UserPreferences,
             GetDefaultPreferences);
-        Task<(StandardLibrarySettings, bool)> stdlibTask = Deserialize(StdLibSettingsPath.ToString(),
+        Task<(StandardLibrarySettings, bool)> stdlibTask = Deserialize(StdLibSettingsPath,
             SettingsSerializerContext.Default.StandardLibrarySettings, () => new StandardLibrarySettings());
-        Task<(GuideSettings, bool)> guideTask = Deserialize(GuideSettingsPath.ToString(), SettingsSerializerContext.Default.GuideSettings,
+        Task<(GuideSettings, bool)> guideTask = Deserialize(GuideSettingsPath, SettingsSerializerContext.Default.GuideSettings,
             () => new GuideSettings());
-        Task<(TemplateSettings, bool)> templateTask = Deserialize(TemplateSettingsPath.ToString(),
+        Task<(TemplateSettings, bool)> templateTask = Deserialize(TemplateSettingsPath,
             SettingsSerializerContext.Default.TemplateSettings, () => new TemplateSettings());
 
         await Task.WhenAll(prefTask, stdlibTask, guideTask, templateTask);
@@ -111,8 +111,8 @@ public sealed class SettingsService : BaseService<SettingsService>, IDisposable 
 
         return;
 
-        async Task<(T,bool)> Deserialize<T>(string path, JsonTypeInfo<T> info, Func<T> factory) {
-            if (!File.Exists(path)) return (factory(),true);
+        async Task<(T,bool)> Deserialize<T>(PathObject path, JsonTypeInfo<T> info, Func<T> factory) {
+            if (!path.Exists()) return (factory(),true);
             await using Stream stream = File.OpenRead(path);
             try {
                 T? obj = await JsonSerializer.DeserializeAsync(stream, info);

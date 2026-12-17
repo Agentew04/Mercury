@@ -15,7 +15,7 @@
   <Application.Resources>
       <ResourceDictionary>
           <ResourceDictionary.MergedDictionaries>
-              <ResourceInclude Source="Controls/GuideMenu.axaml"/>
+              <ResourceInclude Source="Controls/Themes.axaml"/>
           </ResourceDictionary.MergedDictionaries>
       </ResourceDictionary>
       

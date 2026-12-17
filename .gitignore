@@ -12,6 +12,7 @@ private.key
 scripts/private.key
 *.csproj.DotSettings
 .idea/
+test/
 
 # User-specific files
 *.rsuser

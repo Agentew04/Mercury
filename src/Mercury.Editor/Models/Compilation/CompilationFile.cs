@@ -41,7 +41,7 @@ public struct CompilationFile
     /// </summary>
     public void CalculateHash()
     {
-        using FileStream stream = File.OpenRead(Path.ToString());
+        using FileStream stream = File.OpenRead(Path);
         using var sha256 = System.Security.Cryptography.SHA256.Create();
         byte[] hash = sha256.ComputeHash(stream);
         Hash = hash;

@@ -12,7 +12,7 @@ namespace Mercury.Editor.Utils;
 /// </summary>
 public sealed class ObservableCollectionEx<T> : ObservableCollection<T> 
     where T: INotifyPropertyChanged {
-    
+     
     public event PropertyChangedEventHandler? ItemPropertyChanged;
     
     public ObservableCollectionEx()
@@ -51,7 +51,6 @@ public sealed class ObservableCollectionEx<T> : ObservableCollection<T>
         {
             item?.PropertyChanged -= Item_PropertyChanged;
         }
-
         base.ClearItems();
     }
 }

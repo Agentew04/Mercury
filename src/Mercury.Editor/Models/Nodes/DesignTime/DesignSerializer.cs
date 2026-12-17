@@ -2,9 +2,11 @@
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Numerics;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using Avalonia.Data.Converters;
 
 namespace Mercury.Editor.Models.Nodes.DesignTime;
 
@@ -15,10 +17,19 @@ namespace Mercury.Editor.Models.Nodes.DesignTime;
 public static class DesignSerializer {
 
     public static void Serialize(Design design, Stream s, JsonSerializerOptions? options = null) {
+        JsonObject root = SerializeToJsonObject(design);
+        using Utf8JsonWriter writer = new(s);
+        root.WriteTo(writer, options);
+    }
 
+    public static JsonObject SerializeToJsonObject(Design design) {
         JsonArray blocks = new(design.Blocks.Select(x => new JsonObject() {
             ["name"] = x.Name,
             ["isBarrier"] = x.IsBarrier,
+            ["position"] = new JsonObject() {
+                ["x"] = x.Position.X,
+                ["y"] = x.Position.Y  
+            },
             ["source"] = x.Source,
             ["inputs"] = new JsonArray(x.Inputs.Select(y => new JsonObject() {
                 ["name"] = y.Name,
@@ -42,9 +53,7 @@ public static class DesignSerializer {
             ["blocks"] = blocks,
             ["connections"] = connections
         };
-
-        using Utf8JsonWriter writer = new(s);
-        root.WriteTo(writer, options);
+        return root;
     }
 
     public static string Serialize(Design design, JsonSerializerOptions? options = null) {
@@ -55,19 +64,23 @@ public static class DesignSerializer {
         return sr.ReadToEnd();
     }
 
+    public static Design DeserializeFromJsonElement(JsonElement element) {
+        return ParseDocument(element);
+    }
+
     public static Design Deserialize(string json) {
         using JsonDocument document = JsonDocument.Parse(json);
-        return ParseDocument(document);
+        return ParseDocument(document.RootElement);
     }
 
     public static Design Deserialize(Stream stream) {
         using JsonDocument document = JsonDocument.Parse(stream);
-        return ParseDocument(document);
+        return ParseDocument(document.RootElement);
     }
 
-    private static Design ParseDocument(JsonDocument document) {
-        JsonElement blocksProperty = document.RootElement.GetProperty("blocks");
-        JsonElement connectionsProperty = document.RootElement.GetProperty("connections");
+    private static Design ParseDocument(JsonElement root) {
+        JsonElement blocksProperty = root.GetProperty("blocks");
+        JsonElement connectionsProperty = root.GetProperty("connections");
 
         Design design = new();
         
@@ -75,6 +88,10 @@ public static class DesignSerializer {
         foreach (JsonElement blockElement in blocksProperty.EnumerateArray()) {
             string name = blockElement.GetProperty("name").GetString()!;
             bool isBarrier = blockElement.GetProperty("isBarrier").GetBoolean();
+            Vector2 position = new(
+                blockElement.GetProperty("position").GetProperty("x").GetSingle(),
+                blockElement.GetProperty("position").GetProperty("y").GetSingle()
+                );
             string source = blockElement.GetProperty("source").GetString()!;
             List<IoItem> inputs = [];
             foreach (JsonElement input in blockElement.GetProperty("inputs").EnumerateArray()) {
@@ -90,7 +107,7 @@ public static class DesignSerializer {
                 int width = output.GetProperty("width").GetInt32();
                 outputs.Add(new IoItem(outputName,width, isSigned));
             }
-            DesignBlock block = new(name, inputs, outputs, isBarrier, source);
+            DesignBlock block = new(name, inputs, outputs, isBarrier, source, position);
             design.Blocks.Add(block);
         }
         

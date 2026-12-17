@@ -18,7 +18,7 @@ public class DotnetCompiledDesign : ICompiledDesign {
     private record RuntimeBlock(object Instance, FieldInfo InputField, FieldInfo OutputField);
     private object instance;
     private MethodInfo tick;
-    private Dictionary<DesignBlock, RuntimeBlock> blocks = [];
+    private readonly Dictionary<DesignBlock, RuntimeBlock> blocks = [];
     private BlockLoadContext ctx;
     
     public WeakReference Context { get; private set; }
@@ -71,13 +71,9 @@ public class DotnetCompiledDesign : ICompiledDesign {
         instance = null!;
         tick = null!;
         blocks.Clear();
-        Stopwatch sw = new();
-        sw.Start();
         GC.Collect();
         GC.WaitForPendingFinalizers();
         GC.Collect();
-        sw.Stop();
-        Console.WriteLine($"GC forced collection after Assembly unload took {sw.ElapsedMilliseconds}ms");
     }
 
     private void Log(DesignBlock block, object o) {

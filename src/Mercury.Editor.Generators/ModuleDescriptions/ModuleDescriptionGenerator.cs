@@ -98,6 +98,6 @@ internal class ModuleDescriptionGenerator : IIncrementalGenerator {
                 localizationKey));
         }
 
-        return new EquatableArray<ModulePropertyInfo>(props.ToArray());
+        return new EquatableArray<ModulePropertyInfo>(props.ToImmutableArray());
     }
 }

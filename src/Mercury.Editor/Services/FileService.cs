@@ -322,7 +322,7 @@ public class FileService : BaseService<FileService> {
             WeakReference<ProjectNode> parent = new(parentReference);
             bool isEntryPoint = type == ProjectNodeType.AssemblyFile
                                 && folder.File(name) == proj.ProjectDirectory + proj.SourceDirectory + proj.EntryFile;
-            bool isOutputFolder = entry.IsDirectory && entry == proj.ProjectDirectory + proj.OutputPath;
+            bool isOutputFolder = entry.IsDirectory && entry == proj.ProjectDirectory + proj.OutputDirectory;
             if (isOutputFolder) {
                 Logger.LogInformation("Skipped output folder: {folder}", entry.ToString());
                 continue;
@@ -392,7 +392,7 @@ public class FileService : BaseService<FileService> {
     
     // TODO: isso deveria estar aqui? Nao parece certo coloca-lo no MipsCompiler :|
     /// <summary>
-    /// Removes all files in the <see cref="ProjectFile.OutputPath"/> folder.
+    /// Removes all files in the <see cref="ProjectFile.OutputDirectory"/> folder.
     /// </summary>
     public void InvalidateBinaries() {
         ProjectFile? project = projectService.GetCurrentProject();
@@ -401,7 +401,7 @@ public class FileService : BaseService<FileService> {
             return;
         }
 
-        PathObject binPath = project.ProjectDirectory + project.OutputPath;
+        PathObject binPath = project.ProjectDirectory + project.OutputDirectory;
         foreach (PathObject entry in binPath) {
             try {
                 entry.Delete();

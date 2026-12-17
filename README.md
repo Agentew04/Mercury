@@ -1,30 +1,40 @@
 # Mercury
 
-* Ler em [português](README.pt.md).
-
 ## What is Mercury?
 
-Mercury is a flexible framework for instruction-accurate computer simulation.
-Uses C# as a Domain Specific Language(DSL) to define an architecture details and instructions. 
-Enables description of any<sup>*</sup> ISA and organizes a computer into different modules, decreasing the amount of 
-work needed to add execution support to a ISA. Also, it includes an adaptive GUI with an embedded IDE to coordinate 
-the compilation/loading/execution flow of programs.
+Mercury is an extensible and modular framework for instruction-accurate computer simulation.
+It uses C# as a Domain Specific Language (DSL) to describe an ISA's architectural details and instructions.
 
-<sup>*</sup>Currently only 32 fixed width instructions are supported. (i.e. MIPS, Arm(except Thumb), etc.)
+With Mercury, a wide range of ISAs<sup>*</sup> can be described once and reused across machines built from
+independent modules, which keeps the effort of adding execution support for a new ISA to a minimum.
+Mercury also provides an adaptive GUI with an embedded IDE that coordinates the compilation, loading and
+execution flow of programs.
+
+<sup>*</sup>Currently only fixed width instructions are supported. (i.e. MIPS, Arm, etc.). One ISA **can** have
+different instruction sizes (i.e. RISC-V compressed, Arm Thumb).
 
 > [!NOTE]
 > This project is product of my graduation thesis. Available [here](https://repositorio.ufsm.br/bitstream/handle/1/37299/Appelt_Rodrigo_2025_TCC.pdf).
 
 ## How Does It Work?
 
-Mercury is split in many different parts, each with its own set of responsabilities. In order of usage: 
-1. **ISA Definition:** uses C# as a DSL to embed metadata about registers and instructions in the source code
-2. **Specific Module Implementation:** for new ISAs, a CPU module is needed. This module defines the behaviour of each 
-instruction defined in the previous step.
-3. **Machine Modeling:** instantiation of modules that define which capabilities the final virtual computer will have.
-These modules communicate between themselves via a publish-subcribe event bus.
-4. **Execution Analysis:** using the GUI application, programs can be compiled/loaded and its execution analyzed in a 
-step-by-step manner with instruction side-effects clear.
+Mercury is split into parts with well-defined responsibilities, used in the following order:
+
+1. **ISA Definition:** architectures, register groups and instructions are declared in C# through attributes
+(`[Architecture]`, `[Register]`, `[Instruction]`, `[FormatExact]` and `[Field]`). Source generators turn those
+declarations into register collections, the instruction pool, the text parser and the assembler/disassembler,
+so the ISA description stays declarative.
+2. **CPU Implementation:** the behaviour of each instruction is written once, in a CPU module implementing
+`ICpuModule` that reacts to clock events. Instruction extensions can add whole instruction families (e.g. SIMD)
+on top of an existing CPU.
+3. **Machine Assembly:** a `MachineBuilder` composes CPU, memory, syscall provider and peripherals into a `Machine`.
+Modules do not reference each other directly: they communicate through a typed publish/subscribe event bus, and an
+address decoder routes memory accesses to the device mapped at that range (e.g. a framebuffer), so adding a
+peripheral requires no changes to the CPU.
+4. **Execution Analysis:** modules describe their own configurable properties, which the GUI turns into settings
+forms; from those settings it builds the machine, compiles and links programs, and runs them step by step while
+exposing registers, memory, output and per-instruction side effects. The GUI also includes an experimental
+node-based view for sketching hardware blocks and connections, compiled to C# at runtime.
 
 ## Modules
 

@@ -1,0 +1,54 @@
+﻿<ResourceDictionary xmlns="https://github.com/avaloniaui"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:controls="clr-namespace:Mercury.Editor.Controls"
+                    xmlns:models="clr-namespace:Mercury.Editor.Models">
+    <Design.PreviewWith>
+        <controls:Toolbar>
+            <controls:IconButton
+                Icon="&#xE248;"/>
+            <controls:IconButton
+                Icon="&#xE248;"/>
+            <controls:IconButton
+                Icon="&#xE248;"/>
+        </controls:Toolbar>
+        <!-- <controls:GuideMenu /> -->
+    </Design.PreviewWith>
+    
+    <!-- icon button -->
+    <ControlTheme x:Key="{x:Type controls:IconButton}"
+                  TargetType="controls:IconButton"
+                  BasedOn="{StaticResource {x:Type Button}}">
+        <Setter Property="FontFamily" Value="{StaticResource PhosphorFont}" />
+        <Setter Property="Padding" Value="5" />
+    </ControlTheme>
+    
+    <!-- toolbar -->
+    
+    <ControlTheme x:Key="{x:Type controls:Toolbar}" TargetType="controls:Toolbar">
+        <Setter Property="Orientation" Value="Horizontal"/>
+        <Setter Property="Spacing" Value="5"/>
+        <Setter Property="Margin" Value="5,3"/>
+    </ControlTheme>
+    
+    <!-- guide -->
+    <ControlTheme TargetType="controls:GuideMenu" x:Key="{x:Type controls:GuideMenu}">
+        <!-- Set Defaults -->
+        <Setter Property="Template">
+            <ControlTemplate >
+                <StackPanel>
+                    <ItemsControl ItemsSource="{TemplateBinding Chapters, Mode=OneWay}" Padding="5">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="models:GuideChapter">
+                                <Button Content="{Binding LocalizedTitle}"
+                                        Margin="15,5"
+                                        Command="{Binding OpenGuideCommand, RelativeSource={RelativeSource AncestorType={x:Type controls:GuideMenu}}}"
+                                        CommandParameter="{Binding}"/>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel>
+            </ControlTemplate>
+        </Setter>
+    </ControlTheme>
+</ResourceDictionary>
+

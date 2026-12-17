@@ -157,7 +157,7 @@ public sealed partial class GuideService : BaseService<GuideService>, IDisposabl
             
             FileStream fs;
             try {
-                fs = File.OpenRead(path.ToString());
+                fs = File.OpenRead(path);
             }
             catch (Exception ex) {
                 Logger.LogError(ex, "Nao consegui ler manifesto '{Name}.{Culture}': {Path}. Erro: {Err}", name, culture.ToString(), path.ToString(), ex.Message);
@@ -198,7 +198,7 @@ public sealed partial class GuideService : BaseService<GuideService>, IDisposabl
         CultureInfo culture = LocalizationManager.CurrentCulture;
         PathObject path = pathDictionary[(guideName, culture)];
         try {
-            using FileStream fs = File.OpenRead(path.ToString());
+            using FileStream fs = File.OpenRead(path);
             using StreamReader sr = new(fs);
             return sr.ReadToEnd();
         }

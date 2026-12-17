@@ -1,9 +1,8 @@
 ﻿<Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
-    <TargetFramework>net10.0</TargetFramework>
+    <TargetFramework>net11.0</TargetFramework>
     <Nullable>enable</Nullable>
-<!--    <BuiltInComInteropSupport>true</BuiltInComInteropSupport>-->
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <AvaloniaUseCompiledBindingsByDefault>true</AvaloniaUseCompiledBindingsByDefault>
     <IsPackable>false</IsPackable>
@@ -13,16 +12,25 @@
     
     <!-- publish and trimming -->
     <PublishAot>false</PublishAot>
-<!--    <PublishTrimmed>true</PublishTrimmed>-->
-<!--    <EnableTrimAnalyzer>true</EnableTrimAnalyzer>-->
+    <!-- <PublishTrimmed>true</PublishTrimmed>-->
+    <!-- <EnableTrimAnalyzer>true</EnableTrimAnalyzer>-->
     <RootNamespace>Mercury.Editor</RootNamespace>
-    <LangVersion>14</LangVersion>
+    <LangVersion>15</LangVersion>
     
-    <!-- supress lack of parameterless ctor in Views -->
-    <NoWarn>AVLN3001</NoWarn>
+    <!-- AVLN3001: supress lack of parameterless ctor in Views -->
+    <!-- MVVMTK0020: supress missing [ObservableProperty] when [NotifyPropertyChangedFor(...)]
+      because we have our own [ObservablePropertyCollection] -->
+    <NoWarn>AVLN3001;MVVMTK0020</NoWarn>
+    
+    <!-- allow unsafe code-->
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    
+    <!-- enable c# 15 and .net 11 runtime async. we may have performance benefits.
+     but it was not proved yet. -->
+    <Features>runtime-async=on</Features>
   </PropertyGroup>
 
+  <!--  disable pdb generation on release builds-->
   <PropertyGroup Condition="'$(Configuration)'=='Release'">
     <DebugSymbols>False</DebugSymbols>
     <DebugType>None</DebugType>
@@ -59,10 +67,10 @@
     <PackageReference Include="Avalonia.Themes.Fluent" Version="12.1.6" />
     <PackageReference Include="Avalonia.Fonts.Inter" Version="12.1.6" />
     <!--Condition below is needed to remove Avalonia.Diagnostics package from build output in Release configuration.-->
-<!--    <PackageReference Condition="'$(Configuration)' == 'Debug'" Include="Avalonia.Diagnostics" Version="11.3.9" />-->
-<!--          <PackageReference Condition="'$(Configuration)' == 'Debug'" Include="AvaloniaUI.DiagnosticsSupport"/>-->
-    <PackageReference Include="AvaloniaUI.DiagnosticsSupport" Version="2.2.3" />
-<!--    <PackageReference Include="Avalonia.Diagnostics" Version="11.3.9" />-->
+    <!-- <PackageReference Condition="'$(Configuration)' == 'Debug'" Include="Avalonia.Diagnostics" Version="11.3.9" />-->
+          <PackageReference Condition="'$(Configuration)' == 'Debug'" Include="AvaloniaUI.DiagnosticsSupport" Version="2.2.3"/>
+    <!-- <PackageReference Include="AvaloniaUI.DiagnosticsSupport" Version="2.2.3" />-->
+    <!-- <PackageReference Include="Avalonia.Diagnostics" Version="11.3.9" />-->
     <PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.2" />
     <PackageReference Include="ELFSharp" Version="2.17.3" />
     <PackageReference Include="Markdig" Version="1.6.0" />
@@ -84,12 +92,6 @@
     <ProjectReference Include="..\Mercury.Engine\Mercury.Engine.csproj" />
     <ProjectReference Include="..\Mercury.Editor.Generators\Mercury.Editor.Generators.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false" />
     <AdditionalFiles Include="Assets\Localization\*.resx" />
-  </ItemGroup>
-
-  <!-- guias -->
-  <ItemGroup>
-    <None Remove="Assets\Localization\Guides\*.md" />
-    <EmbeddedResource Include="Assets\Localization\Guides\*.md"  WithCulture="false"/>
   </ItemGroup>
     
   <!-- themes -->

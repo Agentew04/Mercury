@@ -210,7 +210,7 @@ public class ThemeService : BaseService<ThemeService> {
             if (s is null) {
                 logger.LogWarning("Could not find resource name for default dark theme");
             } else {
-                using FileStream fs = File.OpenWrite(dark.ToString());
+                using FileStream fs = File.OpenWrite(dark);
                 s.CopyTo(fs);
                 logger.LogInformation("Creating default Dark theme file: {file}", dark);
                 fs.SetLength(fs.Position);
@@ -221,7 +221,7 @@ public class ThemeService : BaseService<ThemeService> {
             if (s is null) {
                 logger.LogWarning("Could not find resource name for default light theme");
             } else {
-                using FileStream fs = File.OpenWrite(light.ToString());
+                using FileStream fs = File.OpenWrite(light);
                 s.CopyTo(fs);
                 logger.LogInformation("Creating default Light theme file: {file}", light);
                 fs.SetLength(fs.Position);

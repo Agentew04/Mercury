@@ -44,7 +44,7 @@ public partial class MipsCompiler : BaseService<MipsCompiler>, ICompilerService 
         }
 
         // 1. Calcular onde eh o diretorio de compilacao
-        PathObject compilationDirectory = project.ProjectDirectory + project.OutputPath;
+        PathObject compilationDirectory = project.ProjectDirectory + project.OutputDirectory;
         Directory.CreateDirectory(compilationDirectory.ToString());
 
         // 2. Calcular id da compilacao
@@ -320,9 +320,9 @@ public partial class MipsCompiler : BaseService<MipsCompiler>, ICompilerService 
 
         Directory.CreateDirectory(outputFilepath.Path().ToString());
 
-        await using FileStream fsIn = File.OpenRead(input.Path.ToString());
+        await using FileStream fsIn = File.OpenRead(input.Path);
         using StreamReader sr = new(fsIn);
-        await using FileStream fsOut = File.Open(outputFilepath.ToString(), FileMode.Create, FileAccess.Write);
+        await using FileStream fsOut = File.Open(outputFilepath, FileMode.Create, FileAccess.Write);
         int injected = 0;
         await using StreamWriter sw = new(fsOut);
         await sw.WriteLineAsync(".text");

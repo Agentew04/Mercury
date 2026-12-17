@@ -65,6 +65,7 @@ public static class ServiceCollectionExtensions {
             .AddSingleton<ExecuteService>()
             .AddSingleton<UpdaterService>()
             .AddSingleton<ThemeService>()
+            .AddSingleton<DesignService>()
             .AddKeyedTransient<INodeCompiler,DotnetNodeCompiler>(NodeCompileType.DotnetManaged)
             .AddKeyedTransient<INodeCompiler,InterpretedNodeCompiler>(NodeCompileType.Interpreted)
             .ConfigureHttp();
