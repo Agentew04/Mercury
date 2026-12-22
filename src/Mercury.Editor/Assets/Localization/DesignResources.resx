@@ -72,4 +72,16 @@
     <data name="AddDesignTextboxPlaceholder" xml:space="preserve">
         <value>main</value>
     </data>
+    <data name="MoreOptionsTooltip" xml:space="preserve">
+        <value>More options</value>
+    </data>
+    <data name="CancelNewDesignTooltip" xml:space="preserve">
+        <value>Cancel</value>
+    </data>
+    <data name="StartNewDesignMenuText" xml:space="preserve">
+        <value>Add new design</value>
+    </data>
+    <data name="RemoveDesignMenuItem" xml:space="preserve">
+        <value>Delete design</value>
+    </data>
 </root>

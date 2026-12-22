@@ -20,6 +20,8 @@
                   BasedOn="{StaticResource {x:Type Button}}">
         <Setter Property="FontFamily" Value="{StaticResource PhosphorFont}" />
         <Setter Property="Padding" Value="5" />
+        <Setter Property="VerticalContentAlignment" Value="Center"/>
+        <Setter Property="HorizontalContentAlignment" Value="Center"/>
     </ControlTheme>
     
     <!-- toolbar -->

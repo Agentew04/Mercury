@@ -28,15 +28,23 @@
         <DrawingBrush x:Key="SmallGridLinesDrawingBrush"
                       TileMode="Tile"
                       DestinationRect="0,0,25,25"
-                      Transform="{Binding ViewportTransform, ElementName=Editor}"
                       Drawing="{StaticResource SmallGridGeometry}" />
 
         <DrawingBrush x:Key="LargeGridLinesDrawingBrush"
                       TileMode="Tile"
                       DestinationRect="0,0,250,250"
                       Opacity="0.5"
-                      Transform="{Binding ViewportTransform, ElementName=Editor}"
                       Drawing="{StaticResource LargeGridGeometry}" />
+        
+        <VisualBrush x:Key="GridBrush"
+                     TileMode="Tile"
+                     DestinationRect="0,0,30,30"
+                     SourceRect="0,0,30,30"
+                     Transform="{Binding ViewportTransform, ElementName=Editor, Mode=TwoWay}">
+            <VisualBrush.Visual>
+                <Rectangle Width="1" Height="1" Fill="{DynamicResource AlternateGrey}" />
+            </VisualBrush.Visual>
+        </VisualBrush>
     </UserControl.Resources>
     <Grid>
         <Grid.ColumnDefinitions>
@@ -51,8 +59,9 @@
         <GridSplitter Grid.Column="3" ResizeDirection="Columns"/>
     
         <!-- middle  -->
+        <!-- Background="{StaticResource SmallGridLinesDrawingBrush}" -->
         <nodify:NodifyEditor Grid.Column="2"
-                             Background="{StaticResource SmallGridLinesDrawingBrush}"
+                             Background="{StaticResource GridBrush}"
                              VerticalAlignment="Stretch" HorizontalAlignment="Stretch"
                              x:DataType="vm:EditorViewModel"
                              DataContext="{Binding $parent[UserControl].((vm:DesignViewModel)DataContext).EditorViewModel}"
@@ -144,40 +153,51 @@
                        Classes="headerslim"
                        Target="DesignSelectorComboBox"
                        HorizontalAlignment="Stretch"/>
-                <ComboBox x:Name="DesignSelectorComboBox" HorizontalAlignment="Stretch"
-                          IsVisible="{Binding HasDesignsAvailable}"
-                          SelectedIndex="{Binding CurrentSelectedDesign}"
-                          ItemsSource="{Binding AvailableDesigns}">
-                    <ComboBox.ItemTemplate>
-                        <DataTemplate x:DataType="modelnodes:DesignMetadata">
-                            <TextBlock Text="{Binding Name}"></TextBlock>
-                        </DataTemplate>
-                    </ComboBox.ItemTemplate>
-                </ComboBox>
-                <!-- create new -->
+                
+                <!-- when at least one design exists -->
+                <Grid ColumnDefinitions="*,Auto"
+                      IsVisible="{Binding ShowDesignSelector}">
+                    <ComboBox Grid.Column="0"
+                        x:Name="DesignSelectorComboBox" HorizontalAlignment="Stretch"
+                              IsVisible="{Binding HasDesignsAvailable}"
+                              SelectedIndex="{Binding CurrentSelectedDesign}"
+                              ItemsSource="{Binding AvailableDesigns}">
+                        <ComboBox.ItemTemplate>
+                            <DataTemplate x:DataType="modelnodes:DesignMetadata">
+                                <TextBlock Text="{Binding Name}"></TextBlock>
+                            </DataTemplate>
+                        </ComboBox.ItemTemplate>
+                    </ComboBox>
+                    <ctrl:IconButton Grid.Column="1"
+                                     Icon="&#xE1FE;"
+                                     VerticalAlignment="Stretch"
+                                     Width="{Binding $self.Bounds.Height}"
+                                     ToolTip.Tip="{loc:DesignResources MoreOptionsTooltip}">
+                        <ctrl:IconButton.Flyout>
+                            <MenuFlyout FlyoutPresenterClasses="menuflyoutslim">
+                                <MenuItem Command="{Binding StartNewDesignCommand}"
+                                          Header="{loc:DesignResources StartNewDesignMenuText}"/>
+                                <MenuItem Command="{Binding RemoveDesignCommand}"
+                                          Header="{loc:DesignResources RemoveDesignMenuItem}"/>
+                            </MenuFlyout>
+                        </ctrl:IconButton.Flyout>
+                    </ctrl:IconButton>
+                </Grid>
+                
+                <!-- no design exist, show interface to create one -->
                 <Grid ColumnDefinitions="*,Auto,Auto"
-                      IsVisible="{Binding !HasDesignsAvailable}">
+                      IsVisible="{Binding !ShowDesignSelector}">
                     <TextBox Grid.Column="0"
                              Text="{Binding NewDesignName}"
                              PlaceholderText="{loc:DesignResources AddDesignTextboxPlaceholder}"/>
                     <ctrl:IconButton Grid.Column="1"
-                                     IsEnabled="{Binding CanCreateDesign}"
-                                     Command="{Binding CreateNewDesignCommand}"
-                                     ToolTip.Tip="{loc:DesignResources AddDesignButtonTooltip}"
-                                     Icon="&#xE4F6;"
-                    />
+                                     Command="{Binding CancelNewDesignCommand}"
+                                     ToolTip.Tip="{loc:DesignResources CancelNewDesignTooltip}"
+                                     Icon="&#xE4F6;"/>
                     <ctrl:IconButton Grid.Column="2"
-                                     IsEnabled="{Binding CanCreateDesign}"
-                                     Command="{Binding CreateNewDesignCommand}"
+                                     Command="{Binding NewDesignCommand}"
                                      ToolTip.Tip="{loc:DesignResources AddDesignButtonTooltip}"
-                                     Icon="&#xE3D4;"
-                                     />
-                                     <!-- Content="{loc:DesignResources AddDesignButtonText}" -->
-                    <!-- <Button Grid.Column="1" -->
-                    <!--         IsEnabled="{Binding CanCreateDesign}" -->
-                    <!--         Command="{Binding CreateNewDesignCommand}" -->
-                    <!--         Content="{loc:DesignResources AddDesignButtonText}" -->
-                    <!--         ToolTip.Tip="{loc:DesignResources AddDesignButtonTooltip}"/> -->
+                                     Icon="&#xE3D4;"/>
                 </Grid>
             </StackPanel>
             

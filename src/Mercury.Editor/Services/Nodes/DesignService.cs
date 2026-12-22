@@ -22,13 +22,20 @@ public class DesignService : BaseService<DesignService> {
     private bool isInitialized = false;
     private readonly List<DesignMetadata> metadataList = [];
 
+    private const string DisabledExtension = ".disabled";
+    private const int DisabledPurgeThreshold = 5;
+    private readonly JsonSerializerOptions writerOptions = new() {
+        IndentCharacter = ' ',
+        IndentSize = 2,
+        WriteIndented = true
+    };
+
     public DesignService(ProjectService projectService) {
         this.projectService = projectService;
         Initialize();
     }
 
     #region Public
-
     
     public IReadOnlyList<DesignMetadata> GetDesigns() {
         return metadataList;
@@ -40,17 +47,10 @@ public class DesignService : BaseService<DesignService> {
             return null;
         }
         
-        ProjectFile? project = projectService.GetCurrentProject();
-        if (project is null) {
-            Logger.LogError("Tried creating design metadata without a project loaded");
-            return null;
-        }
-        PathObject designsPath = project.ProjectDirectory + project.DesignsDirectory;
-        PathObject file = designsPath.File($"{name}.json");
-        if (file.Exists()) {
-            do {
-                file = designsPath.File($"{name}_{Random.Shared.GetHexString(8,true)}.json");
-            } while (file.Exists());
+        PathObject designsPath = GetDesignsPath();
+        PathObject file = designsPath.File($"{name}.json").SanitizeFilename();
+        while (file.Exists()) {
+            file = designsPath.File($"{name}_{Random.Shared.GetHexString(8,true)}.json").SanitizeFilename();
         }
 
         JsonObject root = new() {
@@ -126,7 +126,50 @@ public class DesignService : BaseService<DesignService> {
         fs.SetLength(fs.Position); // truncate
         Logger.LogInformation("Saved design {Name}", metadata.Name);
     }
-    
+
+    public void RemoveDesign(DesignMetadata metadata) {
+        // so we don't lose data if user accidentally removed an important design,
+        // we only change the extension for the design.
+        // if the user deleted 'x' designs, we purge everything
+        metadata.Invalid = true;
+        PathObject file = metadata.File;
+        file.Move(file.ChangeExtension(DisabledExtension));
+        metadataList.Remove(metadata);
+        PurgeDisabled();
+    }
+
+    public void MarkUsed(DesignMetadata metadata) {
+        if (!isInitialized) {
+            Logger.LogError("Could not set design data for metadata {Metadata} because service is not initialized.", metadata.Name);
+            return;
+        }
+        
+        metadata.LastAccess = DateTime.Now;
+        using FileStream fs = File.Open(metadata.File, FileMode.Open, FileAccess.ReadWrite);
+        JsonNode? jsonObject = JsonNode.Parse(fs);
+        if (jsonObject is null) {
+            Logger.LogError("Could not deserialize metadata to write design data");
+            return;
+        }
+
+        JsonNode? metadataProperty = jsonObject.AsObject()["metadata"];
+        if (metadataProperty is null) {
+            Logger.LogWarning("Could not mark metadata file {File} as used ('metadata' obj missing).", metadata.File);
+            return;
+        }
+        JsonNode? lastAccess = metadataProperty["last_access"];
+        if (lastAccess is null) {
+            Logger.LogWarning("Could not mark metadata file {File} as used ('last_access' obj missing).", metadata.File);
+            return;
+        }
+        lastAccess.ReplaceWith(metadata.LastAccess);
+
+        fs.Seek(0, SeekOrigin.Begin);
+        using Utf8JsonWriter writer = new(fs);
+        jsonObject.WriteTo(writer, writerOptions);
+        fs.Truncate();
+        Logger.LogInformation("Marked design {Name} as accessed", metadata.Name);
+    }
     #endregion
     
 
@@ -150,14 +193,8 @@ public class DesignService : BaseService<DesignService> {
     }
 
     private List<DesignMetadata> ReadDesigns() {
-        ProjectFile? current = projectService.GetCurrentProject();
-        if (current is null) {
-            Logger.LogError("Tried initializing designs but no project is loaded");
-            return [];
-        }
-
+        PathObject designsPath = GetDesignsPath();
         List<DesignMetadata> metadatas = [];
-        PathObject designsPath = current.ProjectDirectory + current.DesignsDirectory;
         designsPath.Create();
 
         foreach (PathObject entry in designsPath) {
@@ -185,6 +222,37 @@ public class DesignService : BaseService<DesignService> {
             LastAccess = lastAccess,
             File = path
         };
+    }
+
+    private PathObject GetDesignsPath() {
+        ProjectFile? project = projectService.GetCurrentProject();
+            if (project is null) {
+            Logger.LogError("Tried creating design metadata without a project loaded");
+            return PathObject.Empty;
+        }
+        PathObject designsPath = project.ProjectDirectory + project.DesignsDirectory;
+        return designsPath;
+    }
+
+    private void PurgeDisabled() {
+        int count = 0;
+        foreach (PathObject path in GetDesignsPath()) {
+            if (path.Extension == DisabledExtension) {
+                count++;
+            }
+        }
+
+        if (count < DisabledPurgeThreshold) {
+            return;
+        }
+        Logger.LogInformation("Found {Count} designs disabled, more than threshold({Thresh}). Purging.",
+            count,
+            DisabledPurgeThreshold);
+        foreach (PathObject path in GetDesignsPath()) {
+            if (path.Extension == DisabledExtension) {
+                path.Delete();
+            }
+        }
     }
     
     #endregion

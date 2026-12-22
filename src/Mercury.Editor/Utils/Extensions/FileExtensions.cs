@@ -43,4 +43,14 @@ public static class FileExtensions {
             return File.Open(path.ToString(), mode, access, share);
         }
     }
+
+    extension(FileStream fileStream) {
+        
+        /// <summary>
+        /// Sets the file lenght to the current position.
+        /// </summary>
+        public void Truncate() {
+            fileStream.SetLength(fileStream.Position);
+        }
+    }
 }

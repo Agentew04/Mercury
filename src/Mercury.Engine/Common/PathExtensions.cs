@@ -30,7 +30,6 @@ public static class PathExtensions {
                 Filename = string.Empty,
                 DirectoryName = dirName,
                 IsAbsolute = root,
-                IsDirectory = true,
                 IsFile = false,
                 Parts = [..entries],
                 Extension = string.Empty
@@ -75,11 +74,6 @@ public readonly struct PathObject : IXmlSerializable, IEquatable<PathObject> {
     public required bool IsAbsolute { get; init; }
     
     /// <summary>
-    /// Wether this path is a directory or not.
-    /// </summary>
-    public required bool IsDirectory { get; init; }
-    
-    /// <summary>
     /// Wether this path is a file or not.
     /// </summary>
     public required bool IsFile { get; init; }
@@ -113,8 +107,21 @@ public readonly struct PathObject : IXmlSerializable, IEquatable<PathObject> {
     /// </summary>
     public string Name => IsDirectory ? DirectoryName : FullFileName;
 
+    /// <summary>
+    /// Wether this path is a directory or not.
+    /// </summary>
+    public bool IsDirectory => !IsFile;
+
     #endregion
-    
+
+    public static readonly PathObject Empty = new() {
+        Parts = [],
+        IsFile = false,
+        Filename = string.Empty,
+        Extension = string.Empty,
+        IsAbsolute = false,
+        DirectoryName = string.Empty
+    };
 
     /// <summary>
     /// Returns the string representation of this path.
@@ -171,7 +178,6 @@ public readonly struct PathObject : IXmlSerializable, IEquatable<PathObject> {
             DirectoryName = parts2[^1],
             Parts = parts2,
             IsFile = false,
-            IsDirectory = true,
             IsAbsolute = IsAbsolute,
             Extension = string.Empty
         };
@@ -224,7 +230,6 @@ public readonly struct PathObject : IXmlSerializable, IEquatable<PathObject> {
             Filename = name,
             Parts = Parts,
             IsAbsolute = IsAbsolute,
-            IsDirectory = false,
             Extension = extension
         };
     }
@@ -268,7 +273,6 @@ public readonly struct PathObject : IXmlSerializable, IEquatable<PathObject> {
 
         return new PathObject
         {
-            IsDirectory = true,
             IsFile = false,
             Filename = string.Empty,
             Extension = string.Empty,
@@ -300,6 +304,55 @@ public readonly struct PathObject : IXmlSerializable, IEquatable<PathObject> {
             }
         }
         return this with { IsAbsolute = false, Parts = Parts[root.Parts.Length..] };
+    }
+
+    public PathObject SanitizeFilename() {
+        if (!IsFile) {
+            throw new NotSupportedException("Can only sanitize names of files, not directories");
+        }
+        
+        string filename = FullFileName;
+        StringBuilder sb = new();
+        char[] banned = System.IO.Path.GetInvalidFileNameChars();
+        foreach (char c in filename) {
+            if (banned.Contains(c)) {
+                sb.Append('_');
+            }
+            else {
+                sb.Append(c);
+            }
+        }
+
+        return Path().File(sb.ToString());
+    }
+
+    /// <summary>
+    /// Changes the file's extension. 
+    /// </summary>
+    /// <remarks>
+    /// Does <b>not</b> move the real file to the new location.
+    /// </remarks>
+    /// <param name="newExtension"></param>
+    /// <returns></returns>
+    public PathObject ChangeExtension(string newExtension) {
+        if (!IsFile) {
+            throw new NotSupportedException("Can only change the extension from a file, not a folder.");
+        }
+
+        if (!string.IsNullOrWhiteSpace(newExtension) && !newExtension.StartsWith('.')) {
+            newExtension = "." + newExtension;
+        }
+
+        newExtension = newExtension.Trim();
+
+        return new PathObject() {
+            Parts = Parts,
+            IsFile = true,
+            DirectoryName = string.Empty,
+            IsAbsolute = IsAbsolute,
+            Filename = Filename,
+            Extension = newExtension
+        };
     }
     
     #region XML
@@ -355,13 +408,13 @@ public readonly struct PathObject : IXmlSerializable, IEquatable<PathObject> {
     /// </summary>
     public static bool operator !=(PathObject lhs, PathObject rhs) => !lhs.Equals(rhs);
     
-    #endregion
-
     public override int GetHashCode() {
         return HashCode.Combine(Parts, IsAbsolute, IsDirectory, IsFile, Filename, Extension);
     }
+    
+    #endregion
 
-    #region Interactions
+    #region IO Interactions
 
     /// <summary>
     /// Checks if the path exists. If the path is a directory, calls <see cref="Directory.Exists"/>. If
@@ -404,6 +457,29 @@ public readonly struct PathObject : IXmlSerializable, IEquatable<PathObject> {
     }
 
     /// <summary>
+    /// Moves a file or a folder to a new location.
+    /// </summary>
+    /// <param name="destination"></param>
+    public void Move(PathObject destination) {
+        if (IsFile) {
+            if (!Exists()) {
+                throw new InvalidOperationException("Source file for move operation does not exist.");
+            }
+
+            PathObject targetFilename = destination.IsFile ? destination : destination.File(Filename, Extension);
+            PathObject targetFolder = targetFilename.Path();
+            if (!targetFolder.Exists()) {
+                targetFolder.Create();
+            }
+            
+            System.IO.File.Move(ToString(), targetFilename.ToString());
+        }
+        else {
+            throw new NotImplementedException("Can move folders yet");
+        }
+    }
+
+    /// <summary>
     /// Enumerates all system entries in a folder.
     /// </summary>
     /// <returns>An enumerator that returns all entries</returns>
@@ -431,7 +507,6 @@ public readonly struct PathObject : IXmlSerializable, IEquatable<PathObject> {
     }
 
     #endregion
-    
     
 }
 

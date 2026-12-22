@@ -321,4 +321,45 @@ public class PathTest {
         Assert.AreEqual("file", a.Filename);
         Assert.AreEqual(".bin", a.Extension);
     }
+
+    [TestMethod]
+    public void TestChangeExtension() {
+        PathObject a = "/folder/path/file.txt".ToFilePath();
+        PathObject b = a.ChangeExtension(".jpg");
+        Assert.AreEqual(".jpg", b.Extension);
+        Assert.AreEqual("file", b.Filename);
+        CollectionAssert.AreEqual(new[]{"folder", "path"}, b.Parts);
+        CollectionAssert.AreEqual(a.Parts, b.Parts);
+    }
+    
+    [TestMethod]
+    public void TestChangeExtensionFromEmpty() {
+        PathObject a = "/folder/path/file".ToFilePath();
+        PathObject b = a.ChangeExtension(".jpg");
+        Assert.AreEqual(".jpg", b.Extension);
+        Assert.AreEqual("file", b.Filename);
+        CollectionAssert.AreEqual(new[]{"folder", "path"}, b.Parts);
+        CollectionAssert.AreEqual(a.Parts, b.Parts);
+    }
+    
+    [TestMethod]
+    public void TestChangeExtensionToEmpty() {
+        PathObject a = "/folder/path/file.txt".ToFilePath();
+        PathObject b = a.ChangeExtension(string.Empty);
+        Assert.AreEqual(string.Empty, b.Extension);
+        Assert.AreEqual("file", b.Filename);
+        CollectionAssert.AreEqual(new[]{"folder", "path"}, b.Parts);
+        CollectionAssert.AreEqual(a.Parts, b.Parts);
+    }
+    
+    [TestMethod]
+    public void TestChangeExtensionWithoutDot() {
+        PathObject a = "/folder/path/file.txt".ToFilePath();
+        PathObject b = a.ChangeExtension("tiff");
+        Assert.AreEqual(".tiff", b.Extension);
+        Assert.AreEqual("file", b.Filename);
+        CollectionAssert.AreEqual(new[]{"folder", "path"}, b.Parts);
+        CollectionAssert.AreEqual(a.Parts, b.Parts);
+    }
+    
 }

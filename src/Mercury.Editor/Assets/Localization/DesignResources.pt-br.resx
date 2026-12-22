@@ -21,7 +21,7 @@
         <value>Salvar</value>
     </data>
     <data name="DesignSelectorLabel" xml:space="preserve">
-        <value>Projetos</value>
+        <value>Designs</value>
     </data>
     <data name="ClockToolButton" xml:space="preserve">
         <value>Avançar clock</value>
@@ -64,5 +64,17 @@
     </data>
     <data name="AddDesignTextboxPlaceholder" xml:space="preserve">
         <value>principal</value>
+    </data>
+    <data name="MoreOptionsTooltip" xml:space="preserve">
+        <value>Mais opções</value>
+    </data>
+    <data name="CancelNewDesignTooltip" xml:space="preserve">
+        <value>Cancelar</value>
+    </data>
+    <data name="StartNewDesignMenuText" xml:space="preserve">
+        <value>Criar novo design</value>
+    </data>
+    <data name="RemoveDesignMenuItem" xml:space="preserve">
+        <value>Remover design</value>
     </data>
 </root>

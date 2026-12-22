@@ -8,6 +8,7 @@ using Avalonia.Controls;
 using AvaloniaEdit.Utils;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using Mercury.Editor.Extensions;
 using Mercury.Editor.Generators;
 using Mercury.Editor.Localization;
 using Mercury.Editor.Models.Nodes;
@@ -33,24 +34,27 @@ public partial class DesignViewModel : BaseViewModel<DesignViewModel,DesignView>
 
     [ObservablePropertyCollection]
     [NotifyPropertyChangedFor(nameof(HasDesignsAvailable))]
-    [NotifyPropertyChangedFor(nameof(CanCancelDesignCreate))]
+    [NotifyCanExecuteChangedFor(nameof(CancelNewDesignCommand))]
     public partial ObservableCollectionEx<DesignMetadata> AvailableDesigns { get; set; }
 
+    [NotifyPropertyChangedFor(nameof(ShowDesignSelector))]
     public bool HasDesignsAvailable => AvailableDesigns.Count > 0;
 
-    public bool IsCreatingDesign => true;
-    public bool CanCancelDesignCreate => AvailableDesigns.Count > 0;
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ShowDesignSelector))]
+    public partial bool IsCreatingDesign { get; set; }
+
+    public bool ShowDesignSelector => !IsCreatingDesign && HasDesignsAvailable;
     
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(CanCreateDesign))]
+    [NotifyCanExecuteChangedFor(nameof(NewDesignCommand))]
     public partial string NewDesignName { get; set; }
-
-    public bool CanCreateDesign => !string.IsNullOrWhiteSpace(NewDesignName);
 
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(SaveDesignCommand))]
     [NotifyCanExecuteChangedFor(nameof(CompileCommand))]
     [NotifyCanExecuteChangedFor(nameof(ValidateCommand))]
+    [NotifyCanExecuteChangedFor(nameof(RemoveDesignCommand))]
     public partial int CurrentSelectedDesign { get; set; } = -1;
     
 
@@ -80,9 +84,16 @@ public partial class DesignViewModel : BaseViewModel<DesignViewModel,DesignView>
         // load existing designs
         AvailableDesigns.Clear();
         AvailableDesigns.AddRange(designService.GetDesigns());
+        OnPropertyChanged(nameof(ShowDesignSelector));
+        if (AvailableDesigns.Count > 0) {
+            int idx = LastDesignAccessedIndex();
+            CurrentSelectedDesign = idx;
+        }
     }
 
     #region Commands
+
+    #region Toolbar commands
 
     [RelayCommand(CanExecute = nameof(CanCompile))]
     private async Task Compile() {
@@ -224,9 +235,19 @@ public partial class DesignViewModel : BaseViewModel<DesignViewModel,DesignView>
     private bool CanAdvanceClock() {
         return currentCompiledDesign != null;
     }
+    
+    #endregion
+    
+    #region Creating Designs
 
     [RelayCommand]
-    private void CreateNewDesign() {
+    private void StartNewDesign() {
+        IsCreatingDesign = true;
+        NewDesignCommand.NotifyCanExecuteChanged();
+    }
+
+    [RelayCommand(CanExecute = nameof(CanNewDesign))]
+    private void NewDesign() {
         DesignMetadata? metadata = designService.CreateDesignMetadata(NewDesignName);
         if (metadata is null) {
             Logger.LogError("could not create new design metadata");
@@ -235,8 +256,88 @@ public partial class DesignViewModel : BaseViewModel<DesignViewModel,DesignView>
         AvailableDesigns.Add(metadata);
         CurrentSelectedDesign = -1;
         CurrentSelectedDesign = AvailableDesigns.IndexOf(metadata);
+        IsCreatingDesign = false;
+        OnPropertyChanged(nameof(ShowDesignSelector));
+        Logger.LogInformation("Created new design '{Name}' at {Path}", metadata.Name, metadata.File);
+    }
+
+    private bool CanNewDesign() {
+        string originalName = NewDesignName;
+        if (string.IsNullOrWhiteSpace(originalName)) {
+            return false;
+        }
+        if (designService.GetDesigns().Any(x => x.Name == originalName)) {
+            return false;
+        }
+        return true;
+    }
+
+    [RelayCommand(CanExecute = nameof(CanCancelNewDesign))]
+    private void CancelNewDesign() {
+        IsCreatingDesign = false;
+        OnPropertyChanged(nameof(ShowDesignSelector));
+    }
+
+    private bool CanCancelNewDesign() {
+        return AvailableDesigns.Count > 0;
+    }    
+
+    #endregion
+
+    #region Modifying Designs
+
+    [RelayCommand(CanExecute = nameof(CanRemoveDesign))]
+    public void RemoveDesign() {
+        
+        Logger.LogInformation("a");
+        return;
+        if (CurrentSelectedDesign < 0 || CurrentSelectedDesign >= AvailableDesigns.Count) {
+            Logger.LogError("The index of the selected design is not available in the design list");
+            return;
+        }
+
+        DesignMetadata design = AvailableDesigns[CurrentSelectedDesign];
+        designService.RemoveDesign(design);
+        AvailableDesigns.Remove(design);
+        if (CurrentSelectedDesign < AvailableDesigns.Count && AvailableDesigns.Count > 0) {
+            int index = LastDesignAccessedIndex();
+            CurrentSelectedDesign = index;
+        }else if (AvailableDesigns.Count == 0) {
+            CurrentSelectedDesign = -1;
+            OnPropertyChanged(nameof(ShowDesignSelector));
+        }
+    }
+
+    public bool CanRemoveDesign() {
+        return CurrentSelectedDesign >= 0 && CurrentSelectedDesign < AvailableDesigns.Count;
+    }
+
+    partial void OnCurrentSelectedDesignChanged(int value) {
+        if (value > 0 && value < AvailableDesigns.Count) {
+            DesignMetadata metadata = AvailableDesigns[value];
+            designService.MarkUsed(metadata);
+        }
+    }
+
+    #endregion
+    
+    #endregion
+
+    #region Helpers
+
+    private int LastDesignAccessedIndex() {
+        if (AvailableDesigns.Count == 0) {
+            return -1;
+        }
+        int index = AvailableDesigns
+            .Index()
+            .OrderByDescending(x => x.Item.LastAccess)
+            .First()
+            .Index;
+        return index;
     }
     
+
     #endregion
 
     private void UnloadPreviousDesign() {
@@ -256,4 +357,5 @@ public partial class DesignViewModel : BaseViewModel<DesignViewModel,DesignView>
             currentCompiledDesign = null;
         }
     }
+    
 }
