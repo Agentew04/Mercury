@@ -29,6 +29,7 @@ public class ThemeService : BaseService<ThemeService> {
     private readonly SettingsService settingsService;
     private readonly ILogger<ThemeService> logger;
     private readonly List<ThemeVariant> variants = [];
+    private readonly Dictionary<ThemeVariant, IResourceDictionary> resourceDictionaries = [];
     private const string ThemeResourcePrefix = "Mercury.Editor.Assets.Themes.";
     
 
@@ -100,6 +101,7 @@ public class ThemeService : BaseService<ThemeService> {
             };
             variants.Add(variant);
             ResourceDictionary themeDictionary = CreateDictionary(theme);
+            resourceDictionaries[variant] = themeDictionary;
             logger.LogInformation("Registered theme: {theme}", variant.Key);
             dict.ThemeDictionaries.Add(variant, themeDictionary);
         }
@@ -118,6 +120,20 @@ public class ThemeService : BaseService<ThemeService> {
             Application.Current.RequestedThemeVariant = theme;
         }
     }
+
+    public ThemeVariant GetApplicationTheme() {
+        return Application.Current!.RequestedThemeVariant!;
+    }
+
+    public IResourceDictionary? GetThemeDictionary(ThemeVariant theme) {
+        if (resourceDictionaries.TryGetValue(theme, out IResourceDictionary? dict)) {
+            return dict;
+        }
+        Logger.LogError("Couldn't get ResourceDictionary for theme {Key}", theme.Key);
+        return null;
+    }
+    
+    #region Private methods
     
     private Theme ReadTheme(PathObject file) {
         using FileStream fs = File.OpenRead(file);
@@ -209,7 +225,15 @@ public class ThemeService : BaseService<ThemeService> {
 
             return new Avalonia.Media.Color(255, r, g, b);
         }
-        logger.LogError("Could not parse input \"{input}\" as a color. Defaulting to magenta.", str);
+        // #AARRGGBB
+        if (str.Length == 9) {
+            byte a = Convert.ToByte(str.Substring(1, 2), 16);
+            byte r = Convert.ToByte(str.Substring(3, 2), 16);
+            byte g = Convert.ToByte(str.Substring(5, 2), 16);
+            byte b = Convert.ToByte(str.Substring(7, 2), 16);
+            return new Avalonia.Media.Color(a, r, g, b);
+        }
+        logger.LogError("Could not parse input \"{input}\" as a color. Defaulting to magenta to identify errors", str);
         return new Avalonia.Media.Color(255, 255, 0, 255);
     }
 
@@ -247,6 +271,8 @@ public class ThemeService : BaseService<ThemeService> {
         // Also, we dont even need to check if it already exists, we can just always overwrite it.
         // massive simplification
     }
+    
+    #endregion
     
     
     private sealed class Theme

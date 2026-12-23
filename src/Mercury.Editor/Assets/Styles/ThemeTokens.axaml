@@ -1,0 +1,99 @@
+﻿<ResourceDictionary xmlns="https://github.com/avaloniaui"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    
+    <!--
+    This colors on this file are only for fallback and IntelliSense autocomplete purposes.
+    Aso, these are the colors that the Designer uses.
+    -->
+    <Color x:Key="SurfaceBaseColor">#15171C</Color>
+    <SolidColorBrush x:Key="SurfaceBase" Color="#15171C" />
+    <Color x:Key="SurfaceAltColor">#1D2129</Color>
+    <SolidColorBrush x:Key="SurfaceAlt" Color="#1D2129" />
+    <Color x:Key="SurfaceRaisedColor">#242933</Color>
+    <SolidColorBrush x:Key="SurfaceRaised" Color="#242933" />
+    <Color x:Key="SurfaceEditorColor">#181B21</Color>
+    <SolidColorBrush x:Key="SurfaceEditor" Color="#181B21" />
+    <Color x:Key="SurfaceHoverColor">#2A303C</Color>
+    <SolidColorBrush x:Key="SurfaceHover" Color="#2A303C" />
+    <Color x:Key="SurfacePressedColor">#343C4B</Color>
+    <SolidColorBrush x:Key="SurfacePressed" Color="#343C4B" />
+    <Color x:Key="SurfaceSelectedColor">#2B3147</Color>
+    <SolidColorBrush x:Key="SurfaceSelected" Color="#2B3147" />
+    <Color x:Key="SurfaceSelectedHoverColor">#343C58</Color>
+    <SolidColorBrush x:Key="SurfaceSelectedHover" Color="#343C58" />
+    <Color x:Key="OverlayColor">#990C0E13</Color>
+    <SolidColorBrush x:Key="Overlay" Color="#990C0E13" />
+    <Color x:Key="BorderSubtleColor">#2A303B</Color>
+    <SolidColorBrush x:Key="BorderSubtle" Color="#2A303B" />
+    <Color x:Key="BorderColor">#3A4250</Color>
+    <SolidColorBrush x:Key="Border" Color="#3A4250" />
+    <Color x:Key="FocusRingColor">#B4A2FF</Color>
+    <SolidColorBrush x:Key="FocusRing" Color="#B4A2FF" />
+    <Color x:Key="TextPrimaryColor">#E6E8EE</Color>
+    <SolidColorBrush x:Key="TextPrimary" Color="#E6E8EE" />
+    <Color x:Key="TextSecondaryColor">#A3AAB8</Color>
+    <SolidColorBrush x:Key="TextSecondary" Color="#A3AAB8" />
+    <Color x:Key="TextDisabledColor">#707889</Color>
+    <SolidColorBrush x:Key="TextDisabled" Color="#707889" />
+    <Color x:Key="TextOnAccentColor">#FFFFFF</Color>
+    <SolidColorBrush x:Key="TextOnAccent" Color="#FFFFFF" />
+    <Color x:Key="AccentColor">#7A5AF0</Color>
+    <SolidColorBrush x:Key="Accent" Color="#7A5AF0" />
+    <Color x:Key="AccentHoverColor">#7151EA</Color>
+    <SolidColorBrush x:Key="AccentHover" Color="#7151EA" />
+    <Color x:Key="AccentPressedColor">#6343D6</Color>
+    <SolidColorBrush x:Key="AccentPressed" Color="#6343D6" />
+    <Color x:Key="AccentTextColor">#C0B0FF</Color>
+    <SolidColorBrush x:Key="AccentText" Color="#C0B0FF" />
+    <Color x:Key="AccentSubtleColor">#2A2547</Color>
+    <SolidColorBrush x:Key="AccentSubtle" Color="#2A2547" />
+    <Color x:Key="SelectionBackgroundColor">#3D3778</Color>
+    <SolidColorBrush x:Key="SelectionBackground" Color="#3D3778" />
+    <Color x:Key="SelectionForegroundColor">#FFFFFF</Color>
+    <SolidColorBrush x:Key="SelectionForeground" Color="#FFFFFF" />
+    <Color x:Key="DangerColor">#D0404B</Color>
+    <SolidColorBrush x:Key="Danger" Color="#D0404B" />
+    <Color x:Key="DangerHoverColor">#CD3D48</Color>
+    <SolidColorBrush x:Key="DangerHover" Color="#CD3D48" />
+    <Color x:Key="OnDangerColor">#FFFFFF</Color>
+    <SolidColorBrush x:Key="OnDanger" Color="#FFFFFF" />
+    <Color x:Key="DangerTextColor">#FF909B</Color>
+    <SolidColorBrush x:Key="DangerText" Color="#FF909B" />
+    <Color x:Key="WarningColor">#D99A2B</Color>
+    <SolidColorBrush x:Key="Warning" Color="#D99A2B" />
+    <Color x:Key="WarningTextColor">#F2C46B</Color>
+    <SolidColorBrush x:Key="WarningText" Color="#F2C46B" />
+    <Color x:Key="SuccessColor">#3DA66A</Color>
+    <SolidColorBrush x:Key="Success" Color="#3DA66A" />
+    <Color x:Key="SuccessTextColor">#7FD898</Color>
+    <SolidColorBrush x:Key="SuccessText" Color="#7FD898" />
+    <Color x:Key="InfoTextColor">#7AB8FF</Color>
+    <SolidColorBrush x:Key="InfoText" Color="#7AB8FF" />
+    <Color x:Key="InfoSubtleColor">#1B2D45</Color>
+    <SolidColorBrush x:Key="InfoSubtle" Color="#1B2D45" />
+    <Color x:Key="SyntaxTextColor">#E2E6EF</Color>
+    <SolidColorBrush x:Key="SyntaxText" Color="#E2E6EF" />
+    <Color x:Key="SyntaxCommentColor">#7F8A9C</Color>
+    <SolidColorBrush x:Key="SyntaxComment" Color="#7F8A9C" />
+    <Color x:Key="SyntaxKeywordColor">#CBA6F7</Color>
+    <SolidColorBrush x:Key="SyntaxKeyword" Color="#CBA6F7" />
+    <Color x:Key="SyntaxStringColor">#A6E3A1</Color>
+    <SolidColorBrush x:Key="SyntaxString" Color="#A6E3A1" />
+    <Color x:Key="SyntaxStringEscapeColor">#94E2D5</Color>
+    <SolidColorBrush x:Key="SyntaxStringEscape" Color="#94E2D5" />
+    <Color x:Key="SyntaxNumberColor">#FAB387</Color>
+    <SolidColorBrush x:Key="SyntaxNumber" Color="#FAB387" />
+    <Color x:Key="SyntaxRegisterColor">#89B4FA</Color>
+    <SolidColorBrush x:Key="SyntaxRegister" Color="#89B4FA" />
+    <Color x:Key="SyntaxLabelColor">#F5C2E7</Color>
+    <SolidColorBrush x:Key="SyntaxLabel" Color="#F5C2E7" />
+    <Color x:Key="SyntaxDirectiveColor">#F5C2E7</Color>
+    <SolidColorBrush x:Key="SyntaxDirective" Color="#F5C2E7" />
+    <Color x:Key="SyntaxOperatorColor">#9399B2</Color>
+    <SolidColorBrush x:Key="SyntaxOperator" Color="#9399B2" />
+    <Color x:Key="SyntaxMacroColor">#F38BA8</Color>
+    <SolidColorBrush x:Key="SyntaxMacro" Color="#F38BA8" />
+    <Color x:Key="SyntaxTypeColor">#89DCEB</Color>
+    <SolidColorBrush x:Key="SyntaxType" Color="#89DCEB" />
+
+</ResourceDictionary>

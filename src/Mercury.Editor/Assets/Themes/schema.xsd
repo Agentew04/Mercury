@@ -7,7 +7,7 @@
     <!-- cor valor -->
     <xs:simpleType name="hexColorType">
         <xs:restriction base="xs:string">
-            <xs:pattern value="#[0-9A-Fa-f]{6}"/>
+            <xs:pattern value="#[0-9A-Fa-f]{6}([0-9A-Fa-f]{2})?"/>
         </xs:restriction>
     </xs:simpleType>
     <!-- enum heranca -->
