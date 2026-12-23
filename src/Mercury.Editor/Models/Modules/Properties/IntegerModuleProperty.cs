@@ -1,6 +1,5 @@
 ﻿using System;
 using System.Reflection;
-using Avalonia.Input;
 using CommunityToolkit.Mvvm.ComponentModel;
 
 namespace Mercury.Editor.Models.Modules.Properties;

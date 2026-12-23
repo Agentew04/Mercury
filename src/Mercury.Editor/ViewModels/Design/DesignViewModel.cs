@@ -8,7 +8,6 @@ using Avalonia.Controls;
 using AvaloniaEdit.Utils;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
-using Mercury.Editor.Extensions;
 using Mercury.Editor.Generators;
 using Mercury.Editor.Localization;
 using Mercury.Editor.Models.Nodes;

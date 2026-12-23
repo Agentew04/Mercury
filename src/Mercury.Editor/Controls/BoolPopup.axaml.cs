@@ -57,7 +57,7 @@ public partial class BoolPopup : UserControl, IPopup<RequestBoolPopupMessage,Boo
 
     private void Dismiss_OnPointerPressed(object? sender, PointerPressedEventArgs e) {
         // Se o clique foi fora do popup interno
-        if (!isCancellable || !IsVisible || e.Source != DismissBorder) {
+        if (!isCancellable || !IsVisible || !ReferenceEquals(e.Source, DismissBorder)) {
             return;
         }
         IsVisible = false;

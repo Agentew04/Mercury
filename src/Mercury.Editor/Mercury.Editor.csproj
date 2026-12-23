@@ -73,18 +73,18 @@
     <!-- <PackageReference Include="Avalonia.Diagnostics" Version="11.3.9" />-->
     <PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.2" />
     <PackageReference Include="ELFSharp" Version="2.17.3" />
-    <PackageReference Include="Markdig" Version="1.6.0" />
+    <PackageReference Include="Markdig" Version="1.8.0" />
     <PackageReference Include="MessageBox.Avalonia" Version="12.1.0" />
-    <PackageReference Include="Microsoft.CodeAnalysis.CSharp" Version="5.9.0" />
-    <PackageReference Include="Microsoft.Extensions.DependencyInjection" Version="11.0.0" />
-    <PackageReference Include="Microsoft.Extensions.Logging" Version="11.0.0" />
-    <PackageReference Include="Microsoft.Extensions.Logging.Console" Version="11.0.0" />
+    <PackageReference Include="Microsoft.CodeAnalysis.CSharp" Version="5.13.0" />
+    <PackageReference Include="Microsoft.Extensions.DependencyInjection" Version="11.0.1" />
+    <PackageReference Include="Microsoft.Extensions.Logging" Version="11.0.1" />
+    <PackageReference Include="Microsoft.Extensions.Logging.Console" Version="11.0.1" />
     <PackageReference Include="Nodify.Avalonia" Version="2.0.0" />
     <PackageReference Include="SharpCompress" Version="0.51.0-beta.174" />
     <PackageReference Include="Svg.Controls.Avalonia" Version="12.0.0.17" />
     <PackageReference Include="System.Reactive" Version="7.0.0" />
-    <PackageReference Include="Vecc.YamlDotNet.Analyzers.StaticGenerator" Version="18.1.0" />
-    <PackageReference Include="YamlDotNet" Version="18.1.0" />
+    <PackageReference Include="Vecc.YamlDotNet.Analyzers.StaticGenerator" Version="18.1.2" />
+    <PackageReference Include="YamlDotNet" Version="18.1.2" />
   </ItemGroup>
 
   <!-- localizacao -->
@@ -98,6 +98,8 @@
   <ItemGroup>
     <None Remove="Assets\Themes\*.xml" />
     <EmbeddedResource Include="Assets\Themes\*.xml" />
+    <None Remove="Assets\Themes\*.xsd" />
+    <EmbeddedResource Include="Assets\Themes\*.xsd" />
   </ItemGroup>
   
   <!-- syntax highlighting -->

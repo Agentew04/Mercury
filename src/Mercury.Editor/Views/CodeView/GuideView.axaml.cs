@@ -1,5 +1,4 @@
 ﻿using Mercury.Editor.ViewModels.Code;
-using Microsoft.Extensions.DependencyInjection;
 
 namespace Mercury.Editor.Views.CodeView;
 

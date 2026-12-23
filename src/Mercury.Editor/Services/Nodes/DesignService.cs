@@ -3,14 +3,13 @@ using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
 using System.Linq;
-using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
-using System.Threading.Tasks;
-using Mercury.Editor.Extensions;
 using Mercury.Editor.Models;
 using Mercury.Editor.Models.Nodes;
 using Mercury.Editor.Models.Nodes.DesignTime;
+using Mercury.Editor.Utils.Extensions;
+using Mercury.Engine.Common;
 using Microsoft.Extensions.Logging;
 
 namespace Mercury.Editor.Services.Nodes;
@@ -19,7 +18,7 @@ public class DesignService : BaseService<DesignService> {
 
     private readonly ProjectService projectService;
 
-    private bool isInitialized = false;
+    private bool isInitialized;
     private readonly List<DesignMetadata> metadataList = [];
 
     private const string DisabledExtension = ".disabled";
@@ -211,11 +210,19 @@ public class DesignService : BaseService<DesignService> {
     
     private DesignMetadata? ReadMetadata(PathObject path) {
         using FileStream fs = File.OpenRead(path);
-        using JsonDocument doc = JsonDocument.Parse(fs);
+        JsonDocument doc;
+        try {
+            doc = JsonDocument.Parse(fs);
+        }
+        catch (JsonException) {
+            return null;
+        }
         JsonElement metadataProperty = doc.RootElement.GetProperty("metadata");
 
         string name = metadataProperty.GetProperty("name").GetString() ?? string.Empty;
         DateTime lastAccess = metadataProperty.GetProperty("last_access").GetDateTime();
+        
+        doc.Dispose();
 
         return new DesignMetadata() {
             Name = name,

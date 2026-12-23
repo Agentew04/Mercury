@@ -6,7 +6,6 @@ using AvaloniaEdit.Document;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using CommunityToolkit.Mvvm.Messaging;
-using Mercury.Editor.Extensions;
 using Mercury.Editor.Models;
 using Mercury.Editor.Models.Compilation;
 using Mercury.Editor.Models.Messages;

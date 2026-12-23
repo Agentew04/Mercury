@@ -2,12 +2,15 @@
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Reflection;
+using System.Security.Cryptography;
 using System.Xml;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Media;
 using Avalonia.Styling;
-using Mercury.Editor.Extensions;
+using Mercury.Editor.Utils.Extensions;
+using Mercury.Engine.Common;
 using Microsoft.Extensions.Logging;
 
 namespace Mercury.Editor.Services;
@@ -26,6 +29,8 @@ public class ThemeService : BaseService<ThemeService> {
     private readonly SettingsService settingsService;
     private readonly ILogger<ThemeService> logger;
     private readonly List<ThemeVariant> variants = [];
+    private const string ThemeResourcePrefix = "Mercury.Editor.Assets.Themes.";
+    
 
     public ThemeService(SettingsService settings, ILogger<ThemeService> logger) {
         settingsService = settings;
@@ -38,24 +43,33 @@ public class ThemeService : BaseService<ThemeService> {
     /// </summary>
     /// <param name="dict">The <see cref="ResourceDictionary"/> that will receive the variants.</param>
     public void LoadThemes(IResourceDictionary dict) {
-        string dir = settingsService.ThemesDirectory.ToString();
+        PathObject dir = settingsService.ThemesDirectory;
 
-        if (!Directory.Exists(dir)) {
-            Directory.CreateDirectory(dir);
-            // no files exist. add schema for anyone that wants to add a new file
-            File.WriteAllText(Path.Combine(dir,"schema.xsd"), ThemeSchema);
-        }
-
-        // dir exists, create schema if it does not exist
-        if (!File.Exists(Path.Combine(dir, "schema.xsd"))) {
-            File.WriteAllText(Path.Combine(dir,"schema.xsd"), ThemeSchema);
+        dir.Create();
+        PathObject schemaFile = dir.File("schema.xsd");
+        if (!schemaFile.Exists()) {
+            Assembly asm = typeof(ThemeService).Assembly;
+            string? name = asm.GetManifestResourceNames()
+                .FirstOrDefault(x => x.StartsWith(ThemeResourcePrefix) && x.EndsWith(".xsd"));
+            if (name is null) {
+                Logger.LogError("Couldn't find any resource name for theme .xsd schema.");
+            }
+            else {
+                using Stream schemaStream = typeof(ThemeService).Assembly.GetManifestResourceStream(name)!;
+                using StreamReader sr = new(schemaStream);
+                string schema = sr.ReadToEnd();
+                File.WriteAllText(schemaFile.ToString(), schema);
+            }
         }
         
         PopulateDefaultThemes();
         
         List<Theme> themes = [];
-        foreach (string file in Directory.EnumerateFiles(dir)) {
-            if (Path.GetExtension(file) != ".xml") {
+        foreach (PathObject file in dir) {
+            if (!file.IsFile) {
+                continue;
+            }
+            if (file.Extension != ".xml") {
                 continue;
             }
             Theme? theme;
@@ -105,7 +119,7 @@ public class ThemeService : BaseService<ThemeService> {
         }
     }
     
-    private Theme ReadTheme(string file) {
+    private Theme ReadTheme(PathObject file) {
         using FileStream fs = File.OpenRead(file);
         Theme theme = new();
         
@@ -200,34 +214,40 @@ public class ThemeService : BaseService<ThemeService> {
     }
 
     private void PopulateDefaultThemes() {
+        // find embedded themes
+        Assembly asm = typeof(ThemeService).Assembly;
+        List<(string path, string name)> resources = asm.GetManifestResourceNames()
+            .Where(x => x.StartsWith(ThemeResourcePrefix))
+            .Select(x => (path: x, name: x[ThemeResourcePrefix.Length..]))
+            .ToList();
+        
         PathObject dir = settingsService.ThemesDirectory;
 
-        PathObject dark = dir.File("Dark.xml"); 
-        PathObject light = dir.File("Light.xml");
-        
-        if (!dark.Exists()) {
-            using Stream? s = typeof(ThemeService).Assembly.GetManifestResourceStream("Mercury.Editor.Assets.Themes.Dark.xml");
-            if (s is null) {
-                logger.LogWarning("Could not find resource name for default dark theme");
-            } else {
-                using FileStream fs = File.OpenWrite(dark);
-                s.CopyTo(fs);
-                logger.LogInformation("Creating default Dark theme file: {file}", dark);
-                fs.SetLength(fs.Position);
-            }
+        foreach ((string path, string name) embedded in resources) {
+            PathObject file = dir.File(embedded.name);
+            PopulateTheme(embedded.path, file);
         }
-        if (!light.Exists()) {
-            using Stream? s = typeof(ThemeService).Assembly.GetManifestResourceStream("Mercury.Editor.Assets.Themes.Light.xml");
-            if (s is null) {
-                logger.LogWarning("Could not find resource name for default light theme");
-            } else {
-                using FileStream fs = File.OpenWrite(light);
-                s.CopyTo(fs);
-                logger.LogInformation("Creating default Light theme file: {file}", light);
-                fs.SetLength(fs.Position);
-            }
-        }
+        Logger.LogInformation("Overwritten {Count} embedded themes", resources.Count);
     }
+
+    private void PopulateTheme(string resource, PathObject file) {
+
+        using Stream? resourceStream = typeof(ThemeService).Assembly.GetManifestResourceStream(resource);
+        if (resourceStream is null) {
+            Logger.LogWarning("Could not find resource name for default theme '{Resource}'", resource);
+            return;
+        }
+
+        using FileStream fs = File.OpenWrite(file);
+        resourceStream.CopyTo(fs);
+        fs.Truncate();
+        
+        // hmm, first strategy was to hash existing file and replace if its different
+        // i think we can just always write it anyway *shrug*.
+        // Also, we dont even need to check if it already exists, we can just always overwrite it.
+        // massive simplification
+    }
+    
     
     private sealed class Theme
     {
@@ -241,47 +261,6 @@ public class ThemeService : BaseService<ThemeService> {
         public string Name { get; init; } = "";
         public string Value { get; init; } = "";
     }
-
-    private const string ThemeSchema =
-        """
-        <?xml version="1.0" encoding="utf-8"?>
-        <xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema"
-                   targetNamespace="https://rodrigoappelt.com/mercury/theme"
-                   xmlns="https://rodrigoappelt.com/mercury/theme"
-                   elementFormDefault="qualified">
-
-          <!-- cor valor -->
-          <xs:simpleType name="hexColorType">
-            <xs:restriction base="xs:string">
-              <xs:pattern value="#[A-Fa-f0-9]{6}"/>
-            </xs:restriction>
-          </xs:simpleType>
-          <!-- enum heranca -->
-          <xs:simpleType name="inheritMode">
-            <xs:restriction base="xs:string">
-              <xs:enumeration value="Light"/>
-              <xs:enumeration value="Dark"/>
-            </xs:restriction>
-          </xs:simpleType>
-          <!-- cor elemento -->
-          <xs:element name="Color">
-            <xs:complexType>
-              <xs:attribute name="name" type="xs:string" use="required"/>
-              <xs:attribute name="value" type="hexColorType" use="required"/>
-            </xs:complexType>
-          </xs:element>
-          <!-- elemento tema -->
-          <xs:element name="Theme">
-            <xs:complexType>
-              <xs:sequence>
-                <xs:element ref="Color" minOccurs="0" maxOccurs="unbounded"/>
-              </xs:sequence>
-              <xs:attribute name="inherits" type="inheritMode" use="required"/>
-              <xs:attribute name="name" type="xs:string" use="required"/>
-            </xs:complexType>
-          </xs:element>
-        </xs:schema>
-        """;
     
     private enum ThemeInheritance
     {

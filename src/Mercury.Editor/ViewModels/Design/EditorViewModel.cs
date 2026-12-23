@@ -6,10 +6,10 @@ using Avalonia;
 using Avalonia.Controls;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
-using Mercury.Editor.Extensions;
 using Mercury.Editor.Generators;
 using Mercury.Editor.Models.Nodes.DesignTime;
 using Mercury.Editor.Utils;
+using Mercury.Editor.Utils.Extensions;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Microsoft.Extensions.Logging;
 

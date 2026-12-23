@@ -17,7 +17,7 @@ internal readonly struct EquatableArray<T> : IEquatable<EquatableArray<T>>, IEnu
     /// <summary>
     /// The underlying <typeparamref name="T"/> array.
     /// </summary>
-    private readonly T[]? _array;
+    private readonly T[]? array;
 
     /// <summary>
     /// Creates a new <see cref="EquatableArray{T}"/> instance.
@@ -25,25 +25,25 @@ internal readonly struct EquatableArray<T> : IEquatable<EquatableArray<T>>, IEnu
     /// <param name="array">The input <see cref="ImmutableArray"/> to wrap.</param>
     public EquatableArray(T[] array)
     {
-        _array = array;
+        this.array = array;
     }
 
     /// <sinheritdoc/>
-    public bool Equals(EquatableArray<T> array)
+    public bool Equals(EquatableArray<T> other)
     {
-        return AsSpan().SequenceEqual(array.AsSpan());
+        return AsSpan().SequenceEqual(other.AsSpan());
     }
 
     /// <sinheritdoc/>
     public override bool Equals(object? obj)
     {
-        return obj is EquatableArray<T> array && this.Equals(array);
+        return obj is EquatableArray<T> other && Equals(other);
     }
 
     /// <sinheritdoc/>
     public override int GetHashCode()
     {
-        if (_array is not T[] array)
+        if (array is null)
         {
             return 0;
         }
@@ -64,27 +64,27 @@ internal readonly struct EquatableArray<T> : IEquatable<EquatableArray<T>>, IEnu
     /// <returns>A <see cref="ReadOnlySpan{T}"/> wrapping the current items.</returns>
     public ReadOnlySpan<T> AsSpan()
     {
-        return _array.AsSpan();
+        return array.AsSpan();
     }
 
     /// <summary>
     /// Gets the underlying array if there is one
     /// </summary>
-    public T[]? GetArray() => _array;
+    public T[]? GetArray() => array;
 
     /// <sinheritdoc/>
     IEnumerator<T> IEnumerable<T>.GetEnumerator()
     {
-        return ((IEnumerable<T>)(_array ?? Array.Empty<T>())).GetEnumerator();
+        return ((IEnumerable<T>)(array ?? Array.Empty<T>())).GetEnumerator();
     }    
     
     /// <sinheritdoc/>
     IEnumerator IEnumerable.GetEnumerator()
     {
-        return ((IEnumerable<T>)(_array ?? Array.Empty<T>())).GetEnumerator();
+        return ((IEnumerable<T>)(array ?? Array.Empty<T>())).GetEnumerator();
     }
 
-    public int Count => _array?.Length ?? 0;
+    public int Count => array?.Length ?? 0;
 
     /// <summary>
     /// Checks whether two <see cref="EquatableArray{T}"/> values are the same.
@@ -108,5 +108,5 @@ internal readonly struct EquatableArray<T> : IEquatable<EquatableArray<T>>, IEnu
         return !left.Equals(right);
     }
 
-    public T this[int i] => _array![i];
+    public T this[int i] => array![i];
 }

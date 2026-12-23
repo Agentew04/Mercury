@@ -7,7 +7,7 @@ using System.Xml;
 using System.Xml.Schema;
 using System.Xml.Serialization;
 
-namespace Mercury.Editor.Extensions;
+namespace Mercury.Engine.Common;
 
 public static class PathExtensions {
     /// <param name="path"></param>
@@ -399,12 +399,12 @@ public readonly struct PathObject : IXmlSerializable, IEquatable<PathObject> {
     }
     
     /// <summary>
-    /// Compares two paths using the <see cref="Equals(Mercury.Editor.Extensions.PathObject)"/> method.
+    /// Compares two paths using the <see cref="Equals(Mercury.Engine.Common.PathObject)"/> method.
     /// </summary>
     public static bool operator ==(PathObject lhs, PathObject rhs) => lhs.Equals(rhs);
     
     /// <summary>
-    /// Compares two paths using the <see cref="Equals(Mercury.Editor.Extensions.PathObject)"/> method.
+    /// Compares two paths using the <see cref="Equals(Mercury.Engine.Common.PathObject)"/> method.
     /// </summary>
     public static bool operator !=(PathObject lhs, PathObject rhs) => !lhs.Equals(rhs);
     

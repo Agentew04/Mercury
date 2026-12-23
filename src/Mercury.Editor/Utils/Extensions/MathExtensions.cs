@@ -2,7 +2,7 @@
 using System.Numerics;
 using Avalonia;
 
-namespace Mercury.Editor.Extensions;
+namespace Mercury.Editor.Utils.Extensions;
 
 public static class MathExtensions {
     extension(Math) {

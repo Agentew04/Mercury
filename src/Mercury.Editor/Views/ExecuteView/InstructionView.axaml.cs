@@ -1,6 +1,5 @@
 ﻿using Avalonia.Controls;
 using Mercury.Editor.ViewModels.Execute;
-using Microsoft.Extensions.DependencyInjection;
 
 namespace Mercury.Editor.Views.ExecuteView;
 

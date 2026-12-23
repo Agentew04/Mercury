@@ -4,7 +4,7 @@
 /// Base interface for all operating systems across
 /// all architectures.
 /// </summary>
-public interface ISyscallModule : IDisposable, IModule {
+public interface ISyscallModule : IModule {
     
     /// <summary>
     /// The target architecture that this operating system

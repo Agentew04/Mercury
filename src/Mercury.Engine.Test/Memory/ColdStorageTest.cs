@@ -7,7 +7,7 @@ public class ColdStorageTest {
     
     [TestMethod]
     public void TestStorage1() {
-        string? tempPath = Path.GetTempFileName();
+        string tempPath = Path.GetTempFileName();
         MemoryConfiguration config = new() {
             ColdStoragePath = tempPath,
             StorageType = StorageType.FileOriginal,

@@ -10,9 +10,6 @@
              Background="{DynamicResource BackgroundGrey}"
              x:Class="Mercury.Editor.Views.CodeView.ProjectView"
              x:DataType="code:ProjectViewModel">
-    <Design.DataContext>
-        <code:ProjectViewModel></code:ProjectViewModel>
-    </Design.DataContext>
     <UserControl.Styles>
         <StyleInclude Source="/Assets/Styles/ProjectViewStyles.axaml"></StyleInclude>
     </UserControl.Styles>

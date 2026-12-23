@@ -6,7 +6,7 @@ public class OptimizedColdStorageTest {
 
     [TestMethod]
     public void TestSmallSplit() {
-        string? tempPath = Path.GetTempFileName();
+        string tempPath = Path.GetTempFileName();
         MemoryConfiguration config = new() {
             ColdStoragePath = tempPath,
             StorageType = StorageType.FileOriginal,
@@ -65,7 +65,7 @@ public class OptimizedColdStorageTest {
 
     [TestMethod]
     public void TestSmallJoined() {
-        string? tempPath = Path.GetTempFileName();
+        string tempPath = Path.GetTempFileName();
         MemoryConfiguration config = new() {
             ColdStoragePath = tempPath,
             StorageType = StorageType.FileOriginal,
@@ -122,8 +122,8 @@ public class OptimizedColdStorageTest {
 
     [TestMethod]
     public void TestBigSplit() {
-        const int MB = 1024 * 1024;
-        int fileSize = 5 * MB;
+        const int mb = 1024 * 1024;
+        int fileSize = 5 * mb;
 
         // generate random data
         Span<byte> data = new byte[fileSize];
@@ -136,7 +136,7 @@ public class OptimizedColdStorageTest {
         MemoryConfiguration config = new() {
             ColdStoragePath = tempPath,
             StorageType = StorageType.FileOptimized,
-            Size = 64 * MB,
+            Size = 64 * mb,
             PageSize = 1024
         };
 
@@ -167,8 +167,8 @@ public class OptimizedColdStorageTest {
 
     [TestMethod]
     public void TestBigJoined() {
-        const int MB = 1024 * 1024;
-        int fileSize = 5 * MB;
+        const int mb = 1024 * 1024;
+        int fileSize = 5 * mb;
 
         // generate random data
         Span<byte> data = new byte[fileSize];
@@ -181,7 +181,7 @@ public class OptimizedColdStorageTest {
         MemoryConfiguration config = new() {
             ColdStoragePath = tempPath,
             StorageType = StorageType.FileOptimized,
-            Size = 64 * MB,
+            Size = 64 * mb,
             PageSize = 1024
         };
 

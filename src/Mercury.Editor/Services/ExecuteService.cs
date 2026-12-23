@@ -14,7 +14,6 @@ using Mercury.Engine.Common.Builders;
 using Mercury.Engine.Mips.Runtime;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
-using Mercury.Editor.Extensions;
 using Mercury.Editor.Models;
 using Mercury.Editor.Models.Modules;
 using Mercury.Engine.Memory;

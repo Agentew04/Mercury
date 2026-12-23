@@ -1,6 +1,4 @@
-﻿using Avalonia.Controls;
-using Mercury.Editor.ViewModels;
-using Microsoft.Extensions.DependencyInjection;
+﻿using Mercury.Editor.ViewModels;
 
 namespace Mercury.Editor.Views;
 

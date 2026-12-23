@@ -1,8 +1,4 @@
-﻿using System;
-using Avalonia;
-using Avalonia.Controls;
-using Mercury.Editor.ViewModels.Code;
-using Microsoft.Extensions.DependencyInjection;
+﻿using Mercury.Editor.ViewModels.Code;
 
 namespace Mercury.Editor.Views.CodeView;
 

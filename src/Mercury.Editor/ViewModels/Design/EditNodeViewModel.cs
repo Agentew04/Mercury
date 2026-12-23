@@ -6,7 +6,7 @@ using System.Linq;
 using AvaloniaEdit.Document;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
-using Mercury.Editor.Extensions;
+using Mercury.Editor.Utils.Extensions;
 using Mercury.Editor.Views.Design;
 using Microsoft.Extensions.Logging;
 

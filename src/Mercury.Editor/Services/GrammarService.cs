@@ -6,7 +6,6 @@ using AvaloniaEdit.Highlighting;
 using AvaloniaEdit.Highlighting.Xshd;
 using Mercury.Editor.Models;
 using Mercury.Engine.Common;
-using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 
 namespace Mercury.Editor.Services;

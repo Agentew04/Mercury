@@ -5,7 +5,7 @@ using Mercury.Editor.Models;
 using Mercury.Editor.Services;
 using Mercury.Editor.Views.CodeView;
 using Microsoft.Extensions.DependencyInjection;
-using Mercury.Editor.Extensions;
+using Mercury.Editor.Utils.Extensions;
 
 namespace Mercury.Editor.ViewModels.Code;
 

@@ -26,7 +26,7 @@ public readonly struct CompilationInput
         hashes.Add(entryPoint.Hash);
         hashes.AddRange(Files
             .Where(x => !x.IsEntryPoint)
-            .OrderBy(file => file.Path.ToString())
+            .OrderBy(file => file.Path.ToString(), StringComparer.InvariantCultureIgnoreCase)
             .Select(x => {
             if (x.Hash.Length > 0)
             {

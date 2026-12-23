@@ -1,9 +1,4 @@
-﻿using System.Reactive;
-using Avalonia;
-using Avalonia.Data;
-using Avalonia.Interactivity;
-using Avalonia.Media;
-using Mercury.Editor.ViewModels.Design;
+﻿using Mercury.Editor.ViewModels.Design;
 
 namespace Mercury.Editor.Views.Design;
 

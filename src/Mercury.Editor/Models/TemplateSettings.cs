@@ -3,7 +3,6 @@ using System.Collections.Generic;
 using System.Reactive.Subjects;
 using System.Text.Json.Serialization;
 using CommunityToolkit.Mvvm.Messaging;
-using Mercury.Editor.Extensions;
 using Mercury.Editor.Localization;
 using Mercury.Engine.Common;
 

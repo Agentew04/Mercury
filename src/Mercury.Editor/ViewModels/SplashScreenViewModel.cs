@@ -1,6 +1,5 @@
 ﻿using System;
 using System.Collections.Generic;
-using System.Diagnostics;
 using System.Globalization;
 using System.IO;
 using System.IO.Compression;
@@ -13,18 +12,17 @@ using System.Threading.Tasks;
 using Avalonia.Controls;
 using Avalonia.Styling;
 using CommunityToolkit.Mvvm.ComponentModel;
-using Mercury.Editor.Extensions;
 using Mercury.Editor.Localization;
 using Mercury.Editor.Models;
 using Mercury.Editor.Services;
+using Mercury.Editor.Utils.Extensions;
 using Mercury.Editor.Views;
-using Microsoft.Extensions.DependencyInjection;
+using Mercury.Engine.Common;
 using Microsoft.Extensions.Logging;
 using MsBox.Avalonia;
 using MsBox.Avalonia.Base;
 using MsBox.Avalonia.Dto;
 using MsBox.Avalonia.Enums;
-using static Mercury.Editor.App;
 using Version = System.Version;
 
 namespace Mercury.Editor.ViewModels;
@@ -141,7 +139,7 @@ public sealed partial class SplashScreenViewModel : BaseViewModel<SplashScreenVi
         catch (KeyNotFoundException) {
             // erro, plataforma nao suportada
             // eh disparado em linux 32bits, macos, arm etc
-            IMsBox<ButtonResult>? msgBox = MessageBoxManager.GetMessageBoxStandard(new MessageBoxStandardParams() {
+            IMsBox<ButtonResult> msgBox = MessageBoxManager.GetMessageBoxStandard(new MessageBoxStandardParams() {
                 ShowInCenter = true,
                 CanResize = false,
                 ContentMessage = $"Platform currently not supported: ({os}/{arch})",
@@ -592,7 +590,7 @@ public sealed partial class SplashScreenViewModel : BaseViewModel<SplashScreenVi
         if (latest is null) {
             return;
         }
-        IMsBox<ButtonResult>? messageBox = MessageBoxManager.GetMessageBoxStandard(new MessageBoxStandardParams() {
+        IMsBox<ButtonResult> messageBox = MessageBoxManager.GetMessageBoxStandard(new MessageBoxStandardParams() {
             ShowInCenter = true,
             CloseOnClickAway = false,
             EnterDefaultButton = ClickEnum.Yes,

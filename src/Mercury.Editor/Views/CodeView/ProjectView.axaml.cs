@@ -9,7 +9,6 @@ using Avalonia.Interactivity;
 using Avalonia.Media;
 using Mercury.Editor.Models;
 using Mercury.Editor.ViewModels.Code;
-using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 
 namespace Mercury.Editor.Views.CodeView;

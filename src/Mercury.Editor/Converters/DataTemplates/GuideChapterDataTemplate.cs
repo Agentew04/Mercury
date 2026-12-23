@@ -16,9 +16,6 @@ public sealed class GuideChapterDataTemplate : IDataTemplate, IDisposable {
     private StackPanel? stackPanel;
     private GuideChapter? chapter;
 
-    public GuideChapterDataTemplate() {
-    }
-    
     public Control? Build(object? param) {
         stackPanel ??= new StackPanel();
         

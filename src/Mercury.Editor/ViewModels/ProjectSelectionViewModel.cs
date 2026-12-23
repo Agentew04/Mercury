@@ -8,13 +8,11 @@ using Avalonia.Platform.Storage;
 using AvaloniaEdit.Utils;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
-using Mercury.Editor.Extensions;
 using Mercury.Editor.Localization;
 using Mercury.Editor.Models;
 using Mercury.Editor.Services;
 using Mercury.Editor.Views;
 using Mercury.Engine.Common;
-using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 
 namespace Mercury.Editor.ViewModels;
@@ -45,7 +43,7 @@ public partial class ProjectSelectionViewModel : BaseViewModel<ProjectSelectionV
         OnSearchQueryChanged("");
     }
 
-    public bool Cancelled { get; private set; } = false;
+    public bool Cancelled { get; private set; }
     
     [ObservableProperty]
     private string searchQuery = string.Empty;

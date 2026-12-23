@@ -3,9 +3,8 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Security.Cryptography;
 using System.Text;
-using Mercury.Editor.Extensions;
+using Mercury.Editor.Utils.Extensions;
 using Mercury.Editor.ViewModels.Design;
-using Nodify.Avalonia.Nodes;
 
 namespace Mercury.Editor.Models.Nodes.DesignTime;
 

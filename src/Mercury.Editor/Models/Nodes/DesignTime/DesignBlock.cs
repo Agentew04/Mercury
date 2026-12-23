@@ -12,6 +12,7 @@ public class DesignBlock : IEquatable<DesignBlock> {
         Outputs = outputs;
         IsBarrier = isBarrier;
         Source = source;
+        Position = position;
     }
 
     public string Name { get; init; }

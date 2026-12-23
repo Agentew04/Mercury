@@ -15,7 +15,6 @@ using Mercury.Editor.Localization;
 using Mercury.Editor.Models.Messages;
 using Mercury.Editor.Services;
 using Mercury.Editor.Views;
-using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 
 namespace Mercury.Editor.ViewModels;

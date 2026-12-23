@@ -7,11 +7,10 @@ using System.Security.Cryptography;
 using System.Text;
 using AvaloniaEdit.Utils;
 using CommunityToolkit.Mvvm.Messaging;
-using Mercury.Editor.Extensions;
 using Mercury.Editor.Models;
 using Mercury.Editor.Models.Compilation;
 using Mercury.Editor.Models.Messages;
-using Microsoft.Extensions.DependencyInjection;
+using Mercury.Engine.Common;
 using Microsoft.Extensions.Logging;
 
 namespace Mercury.Editor.Services;
@@ -159,7 +158,7 @@ public class FileService : BaseService<FileService> {
         father.Children.Add(node);
 
         // ordenar filhos por ordem alfabetica
-        father.Children = new ObservableCollection<ProjectNode>(father.Children.OrderBy(x => x.Name));
+        father.Children = new ObservableCollection<ProjectNode>(father.Children.OrderBy(x => x.Name, StringComparer.InvariantCultureIgnoreCase));
     }
 
     public void UnregisterNode(ProjectNode node, bool first = true) {
@@ -197,7 +196,7 @@ public class FileService : BaseService<FileService> {
             return;
         }
         newFather.Children.Add(node);
-        newFather.Children = new ObservableCollection<ProjectNode>(newFather.Children.OrderBy(x => x.Name));
+        newFather.Children = new ObservableCollection<ProjectNode>(newFather.Children.OrderBy(x => x.Name, StringComparer.InvariantCultureIgnoreCase));
         RecomputeRelativePaths(node, newFather);
         node.ParentReference = new WeakReference<ProjectNode>(newFather);
     }
@@ -300,7 +299,7 @@ public class FileService : BaseService<FileService> {
             child.ParentReference = new WeakReference<ProjectNode>(root);
             child.IsReadOnly = true;
         }
-        root.Children.AddRange(children.OrderBy(x => x.Name));
+        root.Children.AddRange(children.OrderBy(x => x.Name, StringComparer.InvariantCultureIgnoreCase));
         // TODO: contabilizar outras arquiteturas
 
         return root;

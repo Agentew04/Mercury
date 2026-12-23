@@ -1,7 +1,7 @@
 ﻿using System.Linq;
 using System.Text;
 
-namespace Mercury.Editor.Extensions;
+namespace Mercury.Editor.Utils.Extensions;
 
 public static class StringExtensions {
 

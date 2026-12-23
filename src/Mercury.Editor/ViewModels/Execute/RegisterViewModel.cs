@@ -14,7 +14,7 @@ using Mercury.Editor.Models.Messages;
 using Mercury.Editor.Views.ExecuteView;
 using Mercury.Engine.Common;
 using Microsoft.Extensions.Logging;
-using Mercury.Editor.Extensions;
+using Mercury.Editor.Utils.Extensions;
 using Mercury.Engine.Mips.Runtime.Simple;
 
 namespace Mercury.Editor.ViewModels.Execute;

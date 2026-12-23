@@ -1,6 +1,4 @@
-﻿using Mercury.Engine.Mips.Instructions;
-
-namespace Mercury.Engine.Common;
+﻿namespace Mercury.Engine.Common;
 
 /// <summary>
 /// Implements an event bus to allow decoupled modules to communicate with each other by publishing and subscribing

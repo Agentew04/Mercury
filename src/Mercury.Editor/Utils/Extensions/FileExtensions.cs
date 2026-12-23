@@ -1,7 +1,8 @@
 ﻿using System;
 using System.IO;
+using Mercury.Engine.Common;
 
-namespace Mercury.Editor.Extensions;
+namespace Mercury.Editor.Utils.Extensions;
 
 public static class FileExtensions {
     extension(File) {

@@ -2,7 +2,6 @@
 using Avalonia.Controls.Primitives;
 using Avalonia.Input;
 using Mercury.Editor.ViewModels.Execute;
-using Microsoft.Extensions.DependencyInjection;
 
 namespace Mercury.Editor.Views.ExecuteView;
 

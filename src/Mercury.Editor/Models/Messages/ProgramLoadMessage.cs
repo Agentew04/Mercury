@@ -1,8 +1,7 @@
 ﻿using System.Collections.Generic;
 using System.Linq;
 using ELFSharp.ELF;
-using Mercury.Editor.Extensions;
-using Mercury.Engine.Mips.Runtime;
+using Mercury.Engine.Common;
 using Machine = Mercury.Engine.Common.Machine;
 
 namespace Mercury.Editor.Models.Messages;

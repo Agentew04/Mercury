@@ -6,10 +6,10 @@ using System.Linq;
 using System.Text.RegularExpressions;
 using System.Threading;
 using System.Threading.Tasks;
-using Mercury.Editor.Extensions;
 using Mercury.Editor.Models;
 using Mercury.Editor.Models.Compilation;
-using Microsoft.Extensions.DependencyInjection;
+using Mercury.Editor.Utils.Extensions;
+using Mercury.Engine.Common;
 using Microsoft.Extensions.Logging;
 
 namespace Mercury.Editor.Services;
@@ -259,8 +259,7 @@ public partial class MipsCompiler : BaseService<MipsCompiler>, ICompilerService 
         };
         if (OperatingSystem.IsLinux()) {
             Logger.LogInformation("Injecting {Lib} to Environment \"LD_LIBRARY_PATH\"", libraryDir.ToString());
-            string existing = "";
-            if (!startInfo.Environment.TryGetValue("LD_LIBRARY_PATH", out existing)) {
+            if (!startInfo.Environment.TryGetValue("LD_LIBRARY_PATH", out string? existing)) {
                 existing += ';';
             }
             existing += libraryDir.ToString();

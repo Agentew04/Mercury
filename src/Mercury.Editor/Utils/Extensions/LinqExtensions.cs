@@ -2,7 +2,7 @@
 using System.Collections.Generic;
 using System.Linq;
 
-namespace Mercury.Editor.Extensions;
+namespace Mercury.Editor.Utils.Extensions;
 
 internal static class LinqExtensions {
 

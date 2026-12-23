@@ -18,9 +18,8 @@ using Mercury.Editor.Localization;
 using Mercury.Editor.Models.Messages;
 using Mercury.Editor.Views.ExecuteView;
 using Mercury.Engine.Memory;
-using Mercury.Engine.Mips.Runtime;
 using Microsoft.Extensions.Logging;
-using Mercury.Editor.Extensions;
+using Mercury.Editor.Utils.Extensions;
 using Mercury.Engine.Common.Events;
 using Machine = Mercury.Engine.Common.Machine;
 

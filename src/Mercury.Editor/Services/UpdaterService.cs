@@ -10,12 +10,9 @@ using System.Text.Json;
 using System.Text.RegularExpressions;
 using System.Threading;
 using System.Threading.Tasks;
-using Mercury.Editor.Extensions;
-using Microsoft.Extensions.DependencyInjection;
+using Mercury.Engine.Common;
 using Microsoft.Extensions.Logging;
-using SharpCompress.Archives;
 using SharpCompress.Archives.Rar;
-using SharpCompress.Common;
 using SharpCompress.Readers;
 
 namespace Mercury.Editor.Services;

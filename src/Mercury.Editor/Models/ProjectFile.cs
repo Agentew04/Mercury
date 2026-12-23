@@ -2,7 +2,6 @@
 using System.Collections.Generic;
 using System.Diagnostics.CodeAnalysis;
 using System.Xml.Serialization;
-using Mercury.Editor.Extensions;
 using Mercury.Editor.Models.Modules;
 using Mercury.Engine.Common;
 

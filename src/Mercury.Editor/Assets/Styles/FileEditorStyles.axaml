@@ -3,9 +3,6 @@
         xmlns:avaloniaEdit="clr-namespace:AvaloniaEdit;assembly=AvaloniaEdit"
         xmlns:codeView="clr-namespace:Mercury.Editor.Views.CodeView"
         xmlns:code="clr-namespace:Mercury.Editor.ViewModels.Code">
-    <Design.DataContext>
-        <code:FileEditorViewModel></code:FileEditorViewModel>
-    </Design.DataContext>
     <Design.PreviewWith>
         <Border Padding="20">
             <codeView:FileEditorView></codeView:FileEditorView>

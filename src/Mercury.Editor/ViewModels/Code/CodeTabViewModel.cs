@@ -2,9 +2,9 @@
 using System.Threading;
 using Avalonia.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
-using Mercury.Editor.Extensions;
 using Mercury.Editor.Models;
 using Mercury.Editor.Services;
+using Mercury.Editor.Utils.Extensions;
 using Mercury.Editor.Views.CodeView;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;

@@ -17,7 +17,7 @@ using Mercury.Editor.Views.ExecuteView;
 using Mercury.Engine.Memory;
 using Mercury.Engine.Mips.Instructions;
 using Mercury.Engine.Mips.Runtime;
-using Mercury.Editor.Extensions;
+using Mercury.Editor.Utils.Extensions;
 using Mercury.Engine.Common;
 using Mercury.Engine.Modules.Gpu;
 using Mercury.Engine.Modules.Gpu.Events;

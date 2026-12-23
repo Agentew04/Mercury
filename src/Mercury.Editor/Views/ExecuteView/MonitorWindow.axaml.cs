@@ -1,8 +1,4 @@
-﻿using System;
-using Avalonia;
-using Avalonia.Controls;
-using Avalonia.Markup.Xaml;
-using Mercury.Editor.ViewModels.Execute;
+﻿using Mercury.Editor.ViewModels.Execute;
 
 namespace Mercury.Editor.Views.ExecuteView;
 

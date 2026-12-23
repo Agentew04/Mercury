@@ -3,7 +3,7 @@ using System.IO;
 using System.Threading;
 using System.Threading.Tasks;
 
-namespace Mercury.Editor.Extensions;
+namespace Mercury.Editor.Utils.Extensions;
 
 
 public static class StreamExtensions {

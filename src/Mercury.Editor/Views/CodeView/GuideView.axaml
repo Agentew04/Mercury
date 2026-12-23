@@ -9,9 +9,6 @@
              mc:Ignorable="d" d:DesignWidth="300" d:DesignHeight="800"
              x:Class="Mercury.Editor.Views.CodeView.GuideView"
              x:DataType="code:GuideViewModel">
-    <Design.DataContext>
-        <code:GuideViewModel></code:GuideViewModel>
-    </Design.DataContext>
     <UserControl.Resources>
         <converters:IsGuideMenuConverter x:Key="IsGuideMenuConverter"></converters:IsGuideMenuConverter>
         <converters:IsGuideChapterConverter x:Key="IsGuideChapterConverter"></converters:IsGuideChapterConverter>
